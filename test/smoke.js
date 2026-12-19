@@ -15,7 +15,7 @@ function once(socket, event, timeout = 4000) {
     const health = await (await fetch(URL + '/health')).json();
     if (!health.ok) throw new Error('health failed');
     const home = await (await fetch(URL + '/')).text();
-    if (!home.includes('JU Stranger Adda')) throw new Error('home failed');
+    if (!home.includes('JU Alap')) throw new Error('home failed');
 
     const a = io(URL), b = io(URL);
     await Promise.all([once(a, 'connect'), once(b, 'connect')]);

@@ -245,7 +245,7 @@ store.init()
     console.log(store.mode === 'postgres'
       ? 'Storage: Postgres (reports & bans persist)'
       : 'Storage: in-memory (set DATABASE_URL for permanent reports & bans)');
-    server.listen(PORT, () => console.log(`JU Stranger Adda listening on http://localhost:${PORT}`));
+    server.listen(PORT, () => console.log(`JU Alap listening on http://localhost:${PORT}`));
   })
   .catch(e => {
     console.error('Database init failed — check DATABASE_URL:', e.message);

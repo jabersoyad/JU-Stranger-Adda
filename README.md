@@ -1,4 +1,4 @@
-# JU Stranger Adda
+# JU Alap
 
 Anonymous one-to-one **text-only** chat for Jahangirnagar University students.
 Original name and design, inspired by the anonymous-chat format. Not an official JU service.
