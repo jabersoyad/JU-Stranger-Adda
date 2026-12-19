@@ -308,6 +308,17 @@ app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {
   io.sockets.sockets.get(socketId)?.disconnect(true);
   res.json({ ok: true });
 }));
+app.get('/api/admin/chats', requireAdmin, wrap(async (req, res) => {
+  const seen = new Set(); const chats = [];
+  for (const [a, b] of partners.entries()) {
+    const key = roomKey(a, b); if (seen.has(key)) continue; seen.add(key);
+    const pa = profiles.get(a) || {}, pb = profiles.get(b) || {};
+    const pub = p => ({ gender: p.gender || '?', hall: p.hall || '?', dept: p.dept || '?', batch: p.batch || '?', mood: p.mood || 'casual' });
+    chats.push({ a: { socketId: a, ...pub(pa) }, b: { socketId: b, ...pub(pb) },
+      messages: (histories.get(key) || []).map(m => ({ who: m.from === pa.clientId ? 'A' : 'B', text: m.text, at: m.at })) });
+  }
+  res.json({ chats });
+}));
 app.get('/api/admin/images', requireAdmin, wrap(async (req, res) => {
   res.json({ images: await store.listImages(100) });
 }));

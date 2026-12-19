@@ -40,3 +40,17 @@ $('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('
   ban.onclick=async()=>{if(!confirm('Ban this sender?'))return;await api('/api/admin/ban-image-sender',{method:'POST',body:JSON.stringify({imageId:im.id})});ban.textContent='Banned';ban.disabled=true;};
   box.append(img,meta,del,ban);$('images').appendChild(box);}
 }catch(e){$('images').textContent='Failed: wrong token or server error.';}};
+
+$('loadChats').onclick=async()=>{try{const d=await api('/api/admin/chats');$('chats').innerHTML='';
+ const head=document.createElement('h3');head.textContent='Live chats: '+d.chats.length;$('chats').appendChild(head);
+ d.chats.forEach(c=>{const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:12px;margin:12px 0';
+  const title=document.createElement('strong');
+  title.textContent='A: '+c.a.gender+' · '+c.a.hall+' · '+c.a.dept+' · Batch '+c.a.batch+'  |  B: '+c.b.gender+' · '+c.b.hall+' · '+c.b.dept+' · Batch '+c.b.batch;
+  box.appendChild(title);
+  c.messages.forEach(m=>{const p=document.createElement('p');p.textContent=m.who+': '+m.text;box.appendChild(p);});
+  [['Ban A',c.a.socketId],['Ban B',c.b.socketId]].forEach(([label,sid])=>{
+    const ban=document.createElement('button');ban.className='ghost danger';ban.textContent=label;
+    ban.onclick=async()=>{if(!confirm('Ban this user?'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:sid,reason:'wrong information / admin ban'})});ban.textContent='Banned';ban.disabled=true;};
+    box.appendChild(ban);});
+  $('chats').appendChild(box);});
+}catch(e){$('chats').textContent='Failed: wrong token or server error.';}};
