@@ -138,8 +138,6 @@ socket.on('matched', ({ partner, resumed, history }) => {
   matched = true;
   if (partner.mood) setMood(partner.mood);
   const bits = [MOODS[selectedMood].label];
-  if (partner.dept) bits.push(partner.dept);
-  if (partner.batch) bits.push('Batch ' + partner.batch);
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {

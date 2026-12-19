@@ -77,7 +77,7 @@ function compatible(a, b) {
 
 function publicProfile(socket) {
   const p = profiles.get(socket.id) || {};
-  return { dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] };
+  return { mood: p.mood || 'casual', interests: p.interests || [] };
 }
 
 function sharedInterest(a, b) {
