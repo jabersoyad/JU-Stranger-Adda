@@ -58,5 +58,8 @@ $('loadChats').onclick=async()=>{try{const d=await api('/api/admin/chats');$('ch
 $('loadBans').onclick=async()=>{try{const d=await api('/api/admin/bans');$('bans').innerHTML='';
  const head=document.createElement('h3');head.textContent='Banned users: '+d.bans.length;$('bans').appendChild(head);
  d.bans.forEach(b=>{const p=document.createElement('p');p.className='fine';
-  p.textContent=new Date(b.at).toLocaleString()+' — '+(b.reason||'banned');$('bans').appendChild(p);});
+  p.textContent=new Date(b.at).toLocaleString()+' — '+(b.reason||'banned')+' ';
+  const un=document.createElement('button');un.className='ghost';un.textContent='Unban';
+  un.onclick=async()=>{if(!confirm('Unban this user?'))return;await api('/api/admin/bans/'+b.id,{method:'DELETE'});p.remove();};
+  p.appendChild(un);$('bans').appendChild(p);});
 }catch(e){$('bans').textContent='Failed: wrong token or server error.';}};

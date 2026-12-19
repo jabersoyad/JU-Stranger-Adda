@@ -60,6 +60,7 @@ function createMemoryStore() {
     async listBans() { return bans.slice(); },
     async saveImage(img) { images.set(img.id, img); },
     async getImage(id) { const i = images.get(id); return i && i.expiresAt > Date.now() ? i : null; },
+    async deleteBan(id) { const i=bans.findIndex(b=>b.id===id); if(i!==-1)bans.splice(i,1); return i!==-1; },
     async listImages(limit=100) { return [...images.values()].filter(i=>i.expiresAt>Date.now()).slice(-limit).reverse().map(i=>({id:i.id,at:i.at,senderHash:i.senderHash,senderIpHash:i.senderIpHash})); },
     async deleteImage(id) { return images.delete(id); },
     async close() {}
@@ -183,6 +184,7 @@ function createPostgresStore(pool) {
       const { rows } = await pool.query('SELECT mime, data FROM images WHERE id=$1 AND expires_at > now()', [id]);
       return rows.length ? { mime: rows[0].mime, data: rows[0].data } : null;
     },
+    async deleteBan(id) { const r=await pool.query('DELETE FROM bans WHERE id=$1',[id]); return r.rowCount>0; },
     async listImages(limit=100) {
       const { rows } = await pool.query('SELECT id, created_at, sender_hash, sender_ip_hash FROM images WHERE expires_at > now() ORDER BY created_at DESC LIMIT $1',[limit]);
       return rows.map(r=>({id:r.id,at:r.created_at,senderHash:r.sender_hash,senderIpHash:r.sender_ip_hash}));

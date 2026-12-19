@@ -310,7 +310,10 @@ app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {
 }));
 app.get('/api/admin/bans', requireAdmin, wrap(async (req, res) => {
   const bans = await store.listBans();
-  res.json({ bans: bans.map(b => ({ at: b.at || b.created_at, reason: b.reason || '' })) });
+  res.json({ bans: bans.map(b => ({ id: b.id, at: b.at || b.created_at, reason: b.reason || '' })) });
+}));
+app.delete('/api/admin/bans/:id', requireAdmin, wrap(async (req, res) => {
+  const ok = await store.deleteBan(req.params.id); await refreshBanCache(); res.json({ ok });
 }));
 app.get('/api/admin/chats', requireAdmin, wrap(async (req, res) => {
   const seen = new Set(); const chats = [];
