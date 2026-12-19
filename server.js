@@ -29,7 +29,7 @@ app.use((req, res, next) => {
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:");
   next();
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
 app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount }));
 
 // ---------- live state (in memory; chats are never written to disk) ----------
@@ -39,6 +39,11 @@ const partners = new Map();       // socketId -> socketId
 const profiles = new Map();       // socketId -> {clientId, ip, dept, batch, prefDept, prefBatch}
 const histories = new Map();      // roomKey -> last messages (memory only, for report snapshot)
 const blockedPairs = new Set();   // "clientA|clientB" sorted (session-level block)
+let banCache = [];                // loaded at startup, refreshed on new ban (saves DB compute)
+async function refreshBanCache() { try { banCache = await store.listBans(); } catch (e) { console.error('ban cache failed:', e.message); } }
+function isBannedCached(clientHash, ipHash) {
+  return banCache.some(b => (clientHash && b.clientHash === clientHash) || (ipHash && b.ipHash === ipHash));
+}
 
 const DEPARTMENTS = ['Economics','English','Bangla','History','Philosophy','International Relations','Government and Politics','Public Administration','Anthropology','Geography and Environment','Urban and Regional Planning','Archaeology','Mathematics','Statistics','Physics','Chemistry','Biochemistry and Molecular Biology','Microbiology','Botany','Zoology','Environmental Sciences','Geological Sciences','Computer Science and Engineering','Information Technology','Pharmacy','Public Health and Informatics','Business Administration','Finance and Banking','Marketing','Accounting and Information Systems','Management Studies','Drama and Dramatics','Fine Arts','Law and Justice','Journalism and Media Studies','Other'];
 
@@ -106,11 +111,9 @@ io.on('connection', socket => {
   socket.on('join_queue', async payload => {
     const profile = cleanProfile(payload);
     profile.ip = socketIp(socket);
-    try {
-      if (await store.isBanned({ clientHash: clientHashOf(profile.clientId), ipHash: ipHashOf(profile.ip) })) {
-        socket.emit('banned'); return;
-      }
-    } catch (e) { console.error('ban check failed:', e.message); }
+    if (isBannedCached(clientHashOf(profile.clientId), ipHashOf(profile.ip))) {
+      socket.emit('banned'); return;
+    }
     profiles.set(socket.id, profile);
     endChat(socket);
     tryMatch(socket);
@@ -229,6 +232,7 @@ app.post('/api/admin/ban', requireAdmin, wrap(async (req, res) => {
   }
   if (!clientHash && !ipHash) return res.status(400).json({ error: 'Nothing to ban' });
   await store.addBan({ clientHash, ipHash, reason: String(req.body?.reason || ''), reportId });
+    await refreshBanCache();
   // Kick any live socket belonging to the banned identity.
   for (const [sid, p] of profiles) {
     if ((clientHash && clientHashOf(p.clientId) === clientHash) ||
@@ -240,7 +244,7 @@ app.post('/api/admin/ban', requireAdmin, wrap(async (req, res) => {
   res.json({ ok: true, banned: await store.listBans() });
 }));
 
-store.init()
+store.init().then(refreshBanCache)
   .then(() => {
     console.log(store.mode === 'postgres'
       ? 'Storage: Postgres (reports & bans persist)'
