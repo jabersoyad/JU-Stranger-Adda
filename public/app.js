@@ -11,7 +11,7 @@ INTERESTS.forEach(name => {
     else if (selectedInterests.size < 5) selectedInterests.add(name);
     b.classList.toggle('selected', selectedInterests.has(name));
   });
-  $('interests').appendChild(b);
+  $('interests')?.appendChild(b);
 });
 document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => {
   selectedMood = b.dataset.mood;

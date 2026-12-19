@@ -29,7 +29,9 @@ app.use((req, res, next) => {
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:");
   next();
 });
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d', setHeaders: (res, file) => {
+  if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+} }));
 app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount }));
 
 // ---------- live state (in memory; chats are never written to disk) ----------
