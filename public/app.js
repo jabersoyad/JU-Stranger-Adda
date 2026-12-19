@@ -9,7 +9,7 @@ INTERESTS.forEach(name => {
   b.addEventListener('click', () => {
     if (selectedInterests.has(name)) selectedInterests.delete(name);
     else if (selectedInterests.size < 5) selectedInterests.add(name);
-    b.classList.toggle('selected', selectedInterests.has(name));
+    b.classList.toggle('selected', selectedInterests.has(name)); saveProfile();
   });
   $('interests')?.appendChild(b);
 });
@@ -24,18 +24,21 @@ function updateStart() {
   $('startBtn').disabled = !ready;
   $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!filled ? 'Fill verification information' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →'));
 }
-['gender','hall','dept','batch'].forEach(id => $(id).addEventListener('input', updateStart));
+function saveProfile(){try{localStorage.setItem('jusa_profile',JSON.stringify({gender:$('gender').value,hall:$('hall').value,dept:$('dept').value,batch:$('batch').value,mood:selectedMood,interests:[...selectedInterests]}));}catch(e){}}
+['gender','hall','dept','batch'].forEach(id => $(id).addEventListener('input', () => { saveProfile(); updateStart(); }));
 function setMood(mood) {
   selectedMood = MOODS[mood] ? mood : null;
   if (!selectedMood) return;
   document.body.className = 'mood-' + selectedMood;
   document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x.dataset.mood === selectedMood));
   $('msgInput').placeholder = MOODS[selectedMood].placeholder;
-  updateStart();
+  saveProfile(); updateStart();
 }
 document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
 document.body.className = 'mood-casual';
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); });
+try{const sp=JSON.parse(localStorage.getItem('jusa_profile')||'null');if(sp){if(sp.gender)$('gender').value=sp.gender;if(sp.hall)$('hall').value=sp.hall;if(sp.dept)$('dept').value=sp.dept;if(sp.batch)$('batch').value=sp.batch;(sp.interests||[]).forEach(n=>{if(INTERESTS.includes(n)&&selectedInterests.size<5)selectedInterests.add(n);});document.querySelectorAll('#interests .chip').forEach(c=>c.classList.toggle('selected',selectedInterests.has(c.textContent)));if(sp.mood&&MOODS[sp.mood])setMood(sp.mood);}}catch(e){}
+updateStart();
 
 let clientId = localStorage.getItem('jusa_client_id');
 if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem('jusa_client_id', clientId); }
