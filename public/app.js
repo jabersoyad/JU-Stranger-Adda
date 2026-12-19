@@ -114,14 +114,31 @@ socket.on('waiting', ({ moodCounts = {}, yourMood } = {}) => {
     panel.classList.add('hidden');
   }
 });
-socket.on('partner_reconnecting', () => addMsg('Stranger disconnected. Waiting for them to reconnect…', 'system'));
-socket.on('partner_back', () => addMsg('Stranger reconnected.', 'system'));
+let reconnectTimer = null;
+socket.on('partner_reconnecting', () => {
+  $('typing').classList.add('hidden');
+  addMsg('Stranger disconnected. Waiting for them to reconnect…', 'system');
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(() => {
+    if (!matched) return;
+    const panel = $('moodSwitch');
+    panel.innerHTML = '<strong>Stranger is taking long to reconnect.</strong><span>You can wait, or find a new stranger.</span>';
+    const b = document.createElement('button');
+    b.className = 'ghost'; b.textContent = 'Find new stranger →';
+    b.addEventListener('click', () => { panel.classList.add('hidden'); $('nextBtn').click(); });
+    panel.appendChild(b);
+    panel.classList.remove('hidden');
+  }, 15000);
+});
+socket.on('partner_back', () => { clearTimeout(reconnectTimer); $('moodSwitch').classList.add('hidden'); addMsg('Stranger reconnected.', 'system'); });
 socket.on('matched', ({ partner, resumed, history }) => {
   $('moodSwitch').classList.add('hidden');
   matched = true;
-  const bits = ['JU student'];
+  if (partner.mood) setMood(partner.mood);
+  const bits = [MOODS[selectedMood].label];
   if (partner.dept) bits.push(partner.dept);
   if (partner.batch) bits.push('Batch ' + partner.batch);
+  if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';
@@ -137,6 +154,7 @@ socket.on('message_sent', ({ text }) => addMsg(text, 'me'));
 socket.on('system', text => addMsg(text, 'system'));
 socket.on('typing', on => $('typing').classList.toggle('hidden', !on || !matched));
 socket.on('partner_left', () => {
+  $('typing').classList.add('hidden'); clearTimeout(reconnectTimer); $('moodSwitch').classList.add('hidden');
   matched = false;
   showChat('Stranger left', 'Press Next to connect with someone new');
   addMsg('The stranger ended the chat.', 'system');
