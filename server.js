@@ -43,7 +43,7 @@ const histories = new Map();      // roomKey -> last messages (memory only, for 
 const blockedPairs = new Set();   // "clientA|clientB" sorted (session-level block)
 let banCache = [];
 const disconnected = new Map(); // clientId -> {socketId, timer} grace period for reconnect
-const GRACE_MS = 120000;                // loaded at startup, refreshed on new ban (saves DB compute)
+const GRACE_MS = 60000;                // loaded at startup, refreshed on new ban (saves DB compute)
 async function refreshBanCache() { try { banCache = await store.listBans(); } catch (e) { console.error('ban cache failed:', e.message); } }
 function isBannedCached(clientHash, ipHash) {
   return banCache.some(b => (clientHash && b.clientHash === clientHash) || (ipHash && b.ipHash === ipHash));
