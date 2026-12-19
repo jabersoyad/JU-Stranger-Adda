@@ -154,6 +154,18 @@ socket.on('matched', ({ partner, resumed, history }) => {
 });
 socket.on('message', ({ text }) => { $('typing').classList.add('hidden'); addMsg(text, 'them'); });
 socket.on('message_sent', ({ text }) => addMsg(text, 'me'));
+function addImage(url, cls){const d=document.createElement('div');d.className='msg '+cls;const i=document.createElement('img');i.src=url;i.alt='Shared image';i.className='chatimg';i.onclick=()=>window.open(url,'_blank');d.appendChild(i);$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight;}
+socket.on('image', ({url}) => { $('typing').classList.add('hidden'); addImage(url,'them'); });
+socket.on('image_sent', ({url}) => addImage(url,'me'));
+$('imgBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;} $('imgFile').click(); };
+$('imgFile').addEventListener('change', async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if(f.size>8*1024*1024){addMsg('Image is too large.','system');return;}
+  const bmp=await createImageBitmap(f); const scale=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  socket.emit('image',{dataUrl:c.toDataURL('image/jpeg',0.82)});
+});
 socket.on('system', text => addMsg(text, 'system'));
 socket.on('typing', on => $('typing').classList.toggle('hidden', !on || !matched));
 socket.on('partner_left', () => {

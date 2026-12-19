@@ -24,7 +24,7 @@ function normalizeIp(ip) {
 // ---------------------------------------------------------------- memory ---
 function createMemoryStore() {
   const reports = [];
-  const bans = []; // {id, at, clientHash, ipHash, reason, reportId}
+  const bans = []; const images = new Map();
   return {
     mode: 'memory',
     async init() {},
@@ -58,6 +58,8 @@ function createMemoryStore() {
         (ipHash && b.ipHash === ipHash));
     },
     async listBans() { return bans.slice(); },
+    async saveImage(img) { images.set(img.id, img); },
+    async getImage(id) { const i = images.get(id); return i && i.expiresAt > Date.now() ? i : null; },
     async close() {}
   };
 }
@@ -89,6 +91,11 @@ CREATE TABLE IF NOT EXISTS bans (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS bans_client_hash_idx ON bans (client_hash) WHERE client_hash IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS bans_ip_hash_idx ON bans (ip_hash) WHERE ip_hash IS NOT NULL;
+CREATE TABLE IF NOT EXISTS images (
+  id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL, mime TEXT NOT NULL, data BYTEA NOT NULL,
+  sender_hash TEXT
+);
 `;
 
 function rowToReport(row) {
@@ -163,6 +170,15 @@ function createPostgresStore(pool) {
         clientHash: r.client_hash, ipHash: r.ip_hash,
         reason: r.reason, reportId: r.report_id
       }));
+    },
+    async saveImage(img) {
+      await pool.query('DELETE FROM images WHERE expires_at < now()');
+      await pool.query('INSERT INTO images (id, expires_at, mime, data, sender_hash) VALUES ($1,$2,$3,$4,$5)',
+        [img.id, new Date(img.expiresAt).toISOString(), img.mime, img.data, img.senderHash || null]);
+    },
+    async getImage(id) {
+      const { rows } = await pool.query('SELECT mime, data FROM images WHERE id=$1 AND expires_at > now()', [id]);
+      return rows.length ? { mime: rows[0].mime, data: rows[0].data } : null;
     },
     async close() { await pool.end(); }
   };

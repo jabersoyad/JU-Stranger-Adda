@@ -40,7 +40,7 @@
       <div class="chips" id="interests"></div>
     </div>
     <div class="field"><span class="fieldlabel">Verification information (must fill)</span>
-      <p class="fine">The stranger cannot see your gender or hall. Only the admin can see gender, hall, department and batch for moderation and verification. If anything is wrong, your device will be banned.</p>
+      <p class="fine">The stranger cannot see your gender, hall, department or batch. Only the admin can see gender, hall, department and batch for moderation and verification. If anything is wrong, your device will be banned.</p>
     </div>
     <label>Gender
       <select id="gender"><option value="">Select gender</option><option value="M">Male</option><option value="F">Female</option></select>
@@ -87,10 +87,10 @@
     <div id="messages" class="messages" aria-live="polite"></div>
     <div id="typing" class="typing hidden">Stranger is typing…</div>
     <form id="sendForm" class="send">
-      <input id="msgInput" maxlength="500" autocomplete="off" placeholder="Write a message… (Enter = send)">
+      <button type="button" id="imgBtn" class="ghost" title="Send image">📷</button><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="msgInput" maxlength="500" autocomplete="off" placeholder="Write a message… (Enter = send)">
       <button class="primary small" type="submit">Send</button>
     </form>
-    <p class="fine">Text only. Links are blocked. Maximum 500 characters.</p>
+    <p class="fine">Links are blocked. Images are stored on this website for 7 days, then deleted. Never send sexual images or images of anyone under 18.</p>
   </section>
   <footer>JU Alap is a student-made project, not an official Jahangirnagar University service. Be kind.</footer>
 </main>
@@ -112,6 +112,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=15"></script>
+<script src="/app.js?v=16"></script>
 </body>
 </html>

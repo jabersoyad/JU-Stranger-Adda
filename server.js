@@ -7,7 +7,7 @@ const { createStore, hashIdentity, normalizeIp } = require('./db');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 16 * 1024 });
+const io = new Server(server, { maxHttpBufferSize: 3 * 1024 * 1024 });
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 // Key for hashing anonymous client IDs / IPs before storage. Set a stable
@@ -32,6 +32,12 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d', setHeaders: (res, file) => {
   if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
 } }));
+app.get('/api/image/:id', async (req, res) => {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(404).end();
+  try { const img = await store.getImage(req.params.id); if (!img) return res.status(404).end();
+    res.setHeader('Content-Type', img.mime); res.setHeader('Cache-Control', 'private, max-age=86400'); res.send(img.data);
+  } catch (e) { res.status(500).end(); }
+});
 app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount }));
 
 // ---------- live state (in memory; chats are never written to disk) ----------
@@ -188,6 +194,27 @@ io.on('connection', socket => {
     histories.set(roomKey(socket.id, partnerId), hist);
     io.to(partnerId).emit('message', { text });
     socket.emit('message_sent', { text });
+  });
+
+  socket.on('image', async payload => {
+    const partnerId = partners.get(socket.id); if (!partnerId) return;
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(payload?.dataUrl || ''));
+    if (!m) { socket.emit('system', 'Only JPG, PNG or WebP images are allowed.'); return; }
+    const data = Buffer.from(m[2], 'base64');
+    if (!data.length || data.length > 2 * 1024 * 1024) { socket.emit('system', 'Image is too large. Maximum 2 MB.'); return; }
+    const now = Date.now(); socket.data.imgTimes = (socket.data.imgTimes || []).filter(t => now - t < 60000);
+    if (socket.data.imgTimes.length >= 5) { socket.emit('system', 'Please slow down with images.'); return; }
+    socket.data.imgTimes.push(now);
+    const id = crypto.randomUUID();
+    try {
+      await store.saveImage({ id, mime: m[1], data, expiresAt: now + 7 * 24 * 3600 * 1000,
+        senderHash: clientHashOf(profiles.get(socket.id)?.clientId) });
+    } catch (e) { socket.emit('system', 'Image could not be saved. Try again.'); return; }
+    const hist = histories.get(roomKey(socket.id, partnerId)) || [];
+    hist.push({ from: profiles.get(socket.id)?.clientId || socket.id, text: '[image ' + id + ']', at: new Date().toISOString() });
+    if (hist.length > 50) hist.shift(); histories.set(roomKey(socket.id, partnerId), hist);
+    io.to(partnerId).emit('image', { url: '/api/image/' + id });
+    socket.emit('image_sent', { url: '/api/image/' + id });
   });
 
   socket.on('typing', isTyping => {
