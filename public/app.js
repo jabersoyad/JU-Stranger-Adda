@@ -45,7 +45,7 @@ function showChat(status, sub) {
   $('partnerTitle').textContent = status; $('partnerSub').textContent = sub || 'JU student';
 }
 function profile() {
-  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked };
+  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests] };
 }
 
 $('startBtn').addEventListener('click', () => {
