@@ -30,7 +30,7 @@ $('agree').addEventListener('change', e => { $('startBtn').disabled = !e.target.
 function saveState() {
   try {
     const msgs = [...$('messages').children].map(d => ({ text: d.textContent, cls: d.className.replace('msg ', '') }));
-    sessionStorage.setItem('jusa_state', JSON.stringify({ joined, dept: $('dept').value, batch: $('batch').value, msgs: msgs.slice(-50) }));
+    sessionStorage.setItem('jusa_state', JSON.stringify({ joined, dept: $('dept').value, batch: $('batch').value, mood: selectedMood, interests: [...selectedInterests], msgs: msgs.slice(-50) }));
   } catch (e) {}
 }
 function addMsg(text, cls) {
@@ -140,6 +140,9 @@ try {
   if (saved && saved.joined) {
     if (saved.dept) $('dept').value = saved.dept;
     if (saved.batch) $('batch').value = saved.batch;
+    if (saved.mood) { selectedMood = saved.mood; document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x.dataset.mood === selectedMood)); }
+    (saved.interests || []).forEach(i => selectedInterests.add(i));
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', selectedInterests.has(c.textContent)));
     joined = true;
     showChat('Reconnecting…', 'Restoring your chat');
     (saved.msgs || []).forEach(m => addMsg(m.text, m.cls));
