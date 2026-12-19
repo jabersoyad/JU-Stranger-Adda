@@ -6,7 +6,7 @@ let clientId = localStorage.getItem('jusa_client_id');
 if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem('jusa_client_id', clientId); }
 
 const socket = io();
-let matched = false, typingTimer = null;
+let matched = false, typingTimer = null, joined = false, firstConnect = true;
 
 $('agree').addEventListener('change', e => { $('startBtn').disabled = !e.target.checked; });
 
@@ -28,9 +28,25 @@ $('startBtn').addEventListener('click', () => {
   showChat('Finding a stranger…', 'You are in the queue, please wait');
   $('messages').innerHTML = '';
   addMsg('Matching… waiting for someone from JU.', 'system');
+  joined = true;
   socket.emit('join_queue', profile());
 });
 
+socket.on('connect', () => {
+  if (firstConnect) { firstConnect = false; return; }
+  if (joined && !$('chat').classList.contains('hidden')) {
+    matched = false;
+    showChat('Reconnecting…', 'Finding a stranger again');
+    addMsg('Connection lost. Reconnecting…', 'system');
+    socket.emit('join_queue', profile());
+  }
+});
+socket.on('disconnect', () => {
+  if (joined && !$('chat').classList.contains('hidden')) {
+    matched = false;
+    showChat('Connection lost', 'Reconnecting…');
+  }
+});
 socket.on('online_count', n => { $('onlineCount').textContent = n; });
 socket.on('waiting', () => { if (!matched) showChat('Finding a stranger…', 'You will connect when someone is online'); });
 socket.on('matched', ({ partner }) => {
@@ -73,7 +89,7 @@ $('nextBtn').addEventListener('click', () => {
   socket.emit('next');
 });
 function goBack() {
-  matched = false; socket.emit('leave');
+  matched = false; joined = false; socket.emit('leave');
   $('chat').classList.add('hidden'); $('landing').classList.remove('hidden');
 }
 $('leaveBtn').addEventListener('click', goBack);
