@@ -1,4 +1,7 @@
 const $=id=>document.getElementById(id);
+const savedToken=localStorage.getItem('juAlapAdminToken');if(savedToken)$('token').value=savedToken;
+$('token').addEventListener('change',()=>localStorage.setItem('juAlapAdminToken',$('token').value));
+$('forget').onclick=()=>{localStorage.removeItem('juAlapAdminToken');$('token').value='';};
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{'x-admin-token':$('token').value,'content-type':'application/json'}});if(!r.ok)throw new Error(r.status);return r.json();}
 $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out').innerHTML='';
  if(!d.reports.length)$('out').textContent='No reports.';
