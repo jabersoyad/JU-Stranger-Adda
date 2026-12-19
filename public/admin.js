@@ -46,7 +46,7 @@ $('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('
    const info=document.createElement('div');
    info.innerHTML='<p><b>'+genderName(im.gender)+'</b></p><p>Hall: '+(im.hall||'?')+'</p><p>Department: '+(im.dept||'?')+'</p><p>Batch: '+(im.batch||'?')+'</p><p>Mood: '+(im.mood||'')+'</p><p>Sent: '+new Date(im.at).toLocaleString()+'</p>';
    ov.append(big,info);ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);};
-  box.append(img,meta,del,ban);$('images').appendChild(box);}
+  const view=document.createElement('button');view.className='primary';view.textContent='View sender';view.onclick=()=>img.click();box.append(img,meta,view,del,ban);$('images').appendChild(box);}
 }catch(e){$('images').textContent='Failed: wrong token or server error.';}};
 
 $('loadChats').onclick=async()=>{try{const d=await api('/api/admin/chats');$('chats').innerHTML='';
