@@ -7,7 +7,7 @@ const { createStore, hashIdentity, normalizeIp } = require('./db');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 3 * 1024 * 1024 });
+const io = new Server(server, { maxHttpBufferSize: 3 * 1024 * 1024, pingInterval: 10000, pingTimeout: 60000 });
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 // Key for hashing anonymous client IDs / IPs before storage. Set a stable

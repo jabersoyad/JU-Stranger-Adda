@@ -43,7 +43,10 @@ updateStart();
 let clientId = localStorage.getItem('jusa_client_id');
 if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem('jusa_client_id', clientId); }
 
-const socket = io();
+const socket = io({ reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 500, reconnectionDelayMax: 5000, timeout: 20000 });
+setInterval(() => { if (socket.connected) socket.emit('heartbeat'); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !socket.connected) socket.connect(); });
+window.addEventListener('online', () => { if (!socket.connected) socket.connect(); });
 let matched = false, typingTimer = null, joined = false, firstConnect = true;
 
 $('agree').addEventListener('change', updateStart);
