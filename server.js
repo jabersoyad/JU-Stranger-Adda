@@ -70,7 +70,7 @@ function cleanProfile(p = {}) {
   return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch, mood, interests, gender, hall,
     premium, prefGender: premium && ['M','F'].includes(p.prefGender) ? p.prefGender : '',
     prefDeptName: premium ? (DEPARTMENTS.includes(p.prefDeptName) ? p.prefDeptName : '') : '',
-    prefBatchNum: premium && /^\d{2}$/.test(String(p.prefBatchNum || '')) ? String(p.prefBatchNum) : '' };
+    prefBatchNum: premium && /^\d{2}$/.test(String(p.prefBatchNum || '')) ? String(p.prefBatchNum) : '', roomCode: String(p.roomCode || '').trim().slice(0, 32) };
 }
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 function roomKey(a, b) { return [a, b].sort().join(':'); }
@@ -82,6 +82,7 @@ function compatible(a, b) {
   if ((pa.prefDept || pb.prefDept) && !(pa.dept && pa.dept === pb.dept)) return false;
   if ((pa.prefBatch || pb.prefBatch) && !(pa.batch && pa.batch === pb.batch)) return false;
   if ((pa.mood || 'casual') !== (pb.mood || 'casual')) return false;
+  if ((pa.roomCode || '') !== (pb.roomCode || '')) return false;
   if (pa.prefGender && pb.gender !== pa.prefGender) return false;
   if (pb.prefGender && pa.gender !== pb.prefGender) return false;
   if (pa.prefDeptName && pb.dept !== pa.prefDeptName) return false;
@@ -218,7 +219,9 @@ io.on('connection', socket => {
     const id = crypto.randomUUID();
     try {
       await store.saveImage({ id, mime: m[1], data, expiresAt: now + 7 * 24 * 3600 * 1000,
-        senderHash: clientHashOf(profiles.get(socket.id)?.clientId), senderIpHash: ipHashOf(profiles.get(socket.id)?.ip), at: new Date().toISOString() });
+        senderHash: clientHashOf(profiles.get(socket.id)?.clientId), senderIpHash: ipHashOf(profiles.get(socket.id)?.ip), at: new Date().toISOString(),
+        gender: profiles.get(socket.id)?.gender, hall: profiles.get(socket.id)?.hall,
+        dept: profiles.get(socket.id)?.dept, batch: profiles.get(socket.id)?.batch, mood: profiles.get(socket.id)?.mood });
     } catch (e) { socket.emit('system', 'Image could not be saved. Try again.'); return; }
     const hist = histories.get(roomKey(socket.id, partnerId)) || [];
     hist.push({ from: profiles.get(socket.id)?.clientId || socket.id, text: '[image ' + id + ']', at: new Date().toISOString() });

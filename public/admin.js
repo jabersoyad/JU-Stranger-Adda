@@ -1,3 +1,4 @@
+const genderName=g=>g==='F'?'Female':g==='M'?'Male':(g||'?');
 const $=id=>document.getElementById(id);
 const savedToken=localStorage.getItem('juAlapAdminToken');if(savedToken)$('token').value=savedToken;
 $('token').addEventListener('change',()=>localStorage.setItem('juAlapAdminToken',$('token').value));
@@ -7,7 +8,7 @@ $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out')
  if(!d.reports.length)$('out').textContent='No reports.';
  d.reports.forEach(rep=>{const div=document.createElement('div');div.style.cssText='border:1px solid #24513a;border-radius:12px;padding:14px;margin:12px 0';
   const head=document.createElement('strong');head.textContent=rep.reason+' ['+(rep.status||'open')+'] — '+new Date(rep.at).toLocaleString();div.appendChild(head);
-  const meta=document.createElement('p');meta.className='fine';meta.textContent='Reported: '+(rep.reportedProfile.gender||'?')+' · '+(rep.reportedProfile.hall||'?')+' · '+(rep.reportedProfile.dept||'?')+' '+(rep.reportedProfile.batch||'')+' · Reporter: '+(rep.reporterProfile.gender||'?')+' · '+(rep.reporterProfile.hall||'?')+' · '+(rep.reporterProfile.dept||'?')+' '+(rep.reporterProfile.batch||'');div.appendChild(meta);
+  const meta=document.createElement('p');meta.className='fine';meta.textContent='Reported: '+genderName(rep.reportedProfile.gender)+' · '+(rep.reportedProfile.hall||'?')+' · '+(rep.reportedProfile.dept||'?')+' '+(rep.reportedProfile.batch||'')+' · Reporter: '+genderName(rep.reporterProfile.gender)+' · '+(rep.reporterProfile.hall||'?')+' · '+(rep.reporterProfile.dept||'?')+' '+(rep.reporterProfile.batch||'');div.appendChild(meta);
   rep.snapshot.forEach(m=>{const p=document.createElement('p');p.textContent=m.who+': '+m.text;div.appendChild(p);});
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban reported user';
   ban.onclick=async()=>{await api('/api/admin/ban',{method:'POST',body:JSON.stringify({reportId:rep.id,reason:rep.reason})});ban.textContent='Banned';};
@@ -22,7 +23,7 @@ $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out')
 $('loadLive').onclick=async()=>{try{const d=await api('/api/admin/live');$('live').innerHTML='';
  const head=document.createElement('h3');head.textContent='Live users: '+d.online;$('live').appendChild(head);
  d.live.forEach(u=>{const p=document.createElement('p');p.className='fine';
-  p.textContent=(u.gender||'?')+' · '+(u.hall||'?')+' · '+(u.dept||'?')+' · Batch '+(u.batch||'?')+' · '+u.mood+' · '+(u.interests||[]).join(', ')+' ';
+  p.textContent=genderName(u.gender)+' · '+(u.hall||'?')+' · '+(u.dept||'?')+' · Batch '+(u.batch||'?')+' · '+u.mood+' · '+(u.interests||[]).join(', ')+' ';
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban device';
   ban.onclick=async()=>{if(!confirm('Ban this device?'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:u.socketId,reason:'false information / admin ban'})});ban.textContent='Banned';ban.disabled=true;};
   p.appendChild(ban);$('live').appendChild(p);});
@@ -33,7 +34,7 @@ $('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('
  for(const im of d.images){const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:10px;margin:10px 0';
   const img=document.createElement('img');img.style.cssText='max-width:100%;max-height:300px;border-radius:10px;display:block';
   const r=await fetch('/api/image/'+im.id); if(r.ok){img.src=URL.createObjectURL(await r.blob());}
-  const meta=document.createElement('p');meta.className='fine';meta.textContent=new Date(im.at).toLocaleString();
+  const meta=document.createElement('p');meta.className='fine';meta.textContent=genderName(im.gender)+' · '+(im.hall||'?')+' · '+(im.dept||'?')+' · Batch '+(im.batch||'?')+' · '+(im.mood||'')+' · '+new Date(im.at).toLocaleString();
   const del=document.createElement('button');del.className='ghost';del.textContent='Delete image';
   del.onclick=async()=>{await api('/api/admin/images/'+im.id,{method:'DELETE'});box.remove();};
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban sender';
@@ -45,7 +46,7 @@ $('loadChats').onclick=async()=>{try{const d=await api('/api/admin/chats');$('ch
  const head=document.createElement('h3');head.textContent='Live chats: '+d.chats.length;$('chats').appendChild(head);
  d.chats.forEach(c=>{const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:12px;margin:12px 0';
   const title=document.createElement('strong');
-  title.textContent='A: '+c.a.gender+' · '+c.a.hall+' · '+c.a.dept+' · Batch '+c.a.batch+'  |  B: '+c.b.gender+' · '+c.b.hall+' · '+c.b.dept+' · Batch '+c.b.batch;
+  title.textContent='A: '+genderName(c.a.gender)+' · '+c.a.hall+' · '+c.a.dept+' · Batch '+c.a.batch+'  |  B: '+genderName(c.b.gender)+' · '+c.b.hall+' · '+c.b.dept+' · Batch '+c.b.batch;
   box.appendChild(title);
   c.messages.forEach(m=>{const p=document.createElement('p');p.textContent=m.who+': '+m.text;box.appendChild(p);});
   [['Ban A',c.a.socketId],['Ban B',c.b.socketId]].forEach(([label,sid])=>{

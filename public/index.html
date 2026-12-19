@@ -60,6 +60,7 @@
     <label>Partner department<select id="prefDeptName"><option value="">Any</option></select></label>
     <label>Partner batch<input id="prefBatchNum" inputmode="numeric" maxlength="2" placeholder="Any"></label>
     <p class="fine">Premium gives priority matching and shows partner gender, hall, department and batch.</p></details>
+    <label>Secret room code (optional)<input id="roomCode" maxlength="32" autocomplete="off" placeholder="Same code = private chat"></label>
     <label class="check"><input type="checkbox" id="prefDept"> Prefer the same department</label>
     <label class="check"><input type="checkbox" id="prefBatch"> Prefer the same batch</label>
     <label class="check strong"><input type="checkbox" id="agree"> I am 18 or older and a Jahangirnagar University student. I agree to follow the rules below.</label>
@@ -117,6 +118,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=24"></script>
+<script src="/app.js?v=25"></script>
 </body>
 </html>

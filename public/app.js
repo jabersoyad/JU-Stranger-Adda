@@ -72,7 +72,7 @@ function showChat(status, sub) {
   $('partnerTitle').textContent = status; $('partnerSub').textContent = sub || 'JU student';
 }
 function profile() {
-  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim() };
+  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim(), roomCode: $('roomCode').value.trim() };
 }
 
 $('startBtn').addEventListener('click', () => {

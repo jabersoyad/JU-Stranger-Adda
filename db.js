@@ -61,7 +61,7 @@ function createMemoryStore() {
     async saveImage(img) { images.set(img.id, img); },
     async getImage(id) { const i = images.get(id); return i && i.expiresAt > Date.now() ? i : null; },
     async deleteBan(id) { const i=bans.findIndex(b=>b.id===id); if(i!==-1)bans.splice(i,1); return i!==-1; },
-    async listImages(limit=100) { return [...images.values()].filter(i=>i.expiresAt>Date.now()).slice(-limit).reverse().map(i=>({id:i.id,at:i.at,senderHash:i.senderHash,senderIpHash:i.senderIpHash})); },
+    async listImages(limit=100) { return [...images.values()].filter(i=>i.expiresAt>Date.now()).slice(-limit).reverse().map(i=>({id:i.id,at:i.at,senderHash:i.senderHash,senderIpHash:i.senderIpHash,gender:i.gender,hall:i.hall,dept:i.dept,batch:i.batch,mood:i.mood})); },
     async deleteImage(id) { return images.delete(id); },
     async close() {}
   };
@@ -100,6 +100,11 @@ CREATE TABLE IF NOT EXISTS images (
   sender_hash TEXT, sender_ip_hash TEXT
 );
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_ip_hash TEXT;
+ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_gender TEXT;
+ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_hall TEXT;
+ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_dept TEXT;
+ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_batch TEXT;
+ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_mood TEXT;
 `;
 
 function rowToReport(row) {
@@ -177,8 +182,8 @@ function createPostgresStore(pool) {
     },
     async saveImage(img) {
       await pool.query('DELETE FROM images WHERE expires_at < now()');
-      await pool.query('INSERT INTO images (id, expires_at, mime, data, sender_hash, sender_ip_hash) VALUES ($1,$2,$3,$4,$5,$6)',
-        [img.id, new Date(img.expiresAt).toISOString(), img.mime, img.data, img.senderHash || null, img.senderIpHash || null]);
+      await pool.query('INSERT INTO images (id, expires_at, mime, data, sender_hash, sender_ip_hash, sender_gender, sender_hall, sender_dept, sender_batch, sender_mood) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+        [img.id, new Date(img.expiresAt).toISOString(), img.mime, img.data, img.senderHash || null, img.senderIpHash || null, img.gender||'', img.hall||'', img.dept||'', img.batch||'', img.mood||'']);
     },
     async getImage(id) {
       const { rows } = await pool.query('SELECT mime, data FROM images WHERE id=$1 AND expires_at > now()', [id]);
@@ -186,8 +191,8 @@ function createPostgresStore(pool) {
     },
     async deleteBan(id) { const r=await pool.query('DELETE FROM bans WHERE id=$1',[id]); return r.rowCount>0; },
     async listImages(limit=100) {
-      const { rows } = await pool.query('SELECT id, created_at, sender_hash, sender_ip_hash FROM images WHERE expires_at > now() ORDER BY created_at DESC LIMIT $1',[limit]);
-      return rows.map(r=>({id:r.id,at:r.created_at,senderHash:r.sender_hash,senderIpHash:r.sender_ip_hash}));
+      const { rows } = await pool.query('SELECT id, created_at, sender_hash, sender_ip_hash, sender_gender, sender_hall, sender_dept, sender_batch, sender_mood FROM images WHERE expires_at > now() ORDER BY created_at DESC LIMIT $1',[limit]);
+      return rows.map(r=>({id:r.id,at:r.created_at,senderHash:r.sender_hash,senderIpHash:r.sender_ip_hash,gender:r.sender_gender,hall:r.sender_hall,dept:r.sender_dept,batch:r.sender_batch,mood:r.sender_mood}));
     },
     async deleteImage(id) { const r=await pool.query('DELETE FROM images WHERE id=$1',[id]); return r.rowCount>0; },
     async close() { await pool.end(); }
