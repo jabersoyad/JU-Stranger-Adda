@@ -308,7 +308,8 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
   res.status(500).json({ error: 'Server error' });
 });
 app.get('/api/admin/live', requireAdmin, wrap(async (req, res) => {
-  const live = [...profiles.entries()].map(([socketId, p]) => ({ socketId, gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] }));
+  const waitingIds = new Set(queue.map(q => q.id));
+  const live = [...profiles.entries()].map(([socketId, p]) => ({ socketId, gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [], state: waitingIds.has(socketId) ? 'waiting' : (partners.has(socketId) ? 'chatting' : 'online'), waitingSeconds: waitingIds.has(socketId) && p.joinedAt ? Math.round((Date.now()-p.joinedAt)/1000) : 0 }));
   res.json({ online: io.engine.clientsCount, live });
 }));
 app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {

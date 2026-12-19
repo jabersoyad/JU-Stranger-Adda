@@ -21,9 +21,9 @@ $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out')
 }catch(e){$('out').textContent='Failed: wrong token or server error.';}};
 
 $('loadLive').onclick=async()=>{try{const d=await api('/api/admin/live');$('live').innerHTML='';
- const head=document.createElement('h3');head.textContent='Live users: '+d.online;$('live').appendChild(head);
- d.live.forEach(u=>{const p=document.createElement('p');p.className='fine';
-  p.textContent=genderName(u.gender)+' · '+(u.hall||'?')+' · '+(u.dept||'?')+' · Batch '+(u.batch||'?')+' · '+u.mood+' · '+(u.interests||[]).join(', ')+' ';
+ const head=document.createElement('h3');const waiting=d.live.filter(u=>u.state==='waiting');head.textContent='Live users: '+d.online+' · Waiting: '+waiting.length+' · Chatting: '+d.live.filter(u=>u.state==='chatting').length;$('live').appendChild(head);
+ d.live.sort((a,b)=>(a.state==='waiting'?0:1)-(b.state==='waiting'?0:1)).forEach(u=>{const p=document.createElement('p');p.className='fine';
+  p.textContent=(u.state==='waiting'?'⏳ WAITING '+u.waitingSeconds+'s · ':u.state==='chatting'?'💬 CHATTING · ':'')+genderName(u.gender)+' · '+(u.hall||'?')+' · '+(u.dept||'?')+' · Batch '+(u.batch||'?')+' · '+u.mood+' · '+(u.interests||[]).join(', ')+' ';
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban device';
   ban.onclick=async()=>{if(!confirm('Ban this device?'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:u.socketId,reason:'false information / admin ban'})});ban.textContent='Banned';ban.disabled=true;};
   p.appendChild(ban);$('live').appendChild(p);});
