@@ -38,7 +38,8 @@ document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () =
 document.body.className = 'mood-casual';
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); const o2=o.cloneNode(true); $('prefDeptName').appendChild(o2); });
 try{const sp=JSON.parse(localStorage.getItem('jusa_profile')||'null');if(sp){if(sp.gender)$('gender').value=sp.gender;if(sp.hall)$('hall').value=sp.hall;if(sp.dept)$('dept').value=sp.dept;if(sp.batch)$('batch').value=sp.batch;(sp.interests||[]).forEach(n=>{if(INTERESTS.includes(n)&&selectedInterests.size<5)selectedInterests.add(n);});document.querySelectorAll('#interests .chip').forEach(c=>c.classList.toggle('selected',selectedInterests.has(c.textContent)));if(sp.mood&&MOODS[sp.mood])setMood(sp.mood);}}catch(e){}
-try{const pt=localStorage.getItem('jusa_premium');if(pt)$('premiumToken').value=pt;}catch(e){}
+try{const pt=localStorage.getItem('jusa_premium');if(pt)$('premiumToken').value=pt;
+ if(new URLSearchParams(location.search).get('premium')==='1'||pt)$('premiumBox').classList.remove('hidden');}catch(e){}
 $('premiumToken').addEventListener('change',()=>{try{localStorage.setItem('jusa_premium',$('premiumToken').value);}catch(e){}});
 updateStart();
 

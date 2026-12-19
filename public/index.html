@@ -54,7 +54,7 @@
     <label>Batch (for example 52)
       <input id="batch" inputmode="numeric" maxlength="2" placeholder="52">
     </label>
-    <details class="rules"><summary>⭐ Premium (admin only)</summary>
+    <details class="rules hidden" id="premiumBox"><summary>⭐ Premium</summary>
     <label>Premium token<input id="premiumToken" type="password" autocomplete="off" placeholder="Admin token"></label>
     <label>Partner gender<select id="prefGender"><option value="">Any</option><option value="F">Female</option><option value="M">Male</option></select></label>
     <label>Partner department<select id="prefDeptName"><option value="">Any</option></select></label>
@@ -117,6 +117,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=23"></script>
+<script src="/app.js?v=24"></script>
 </body>
 </html>
