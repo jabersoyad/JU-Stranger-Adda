@@ -1,5 +1,22 @@
 const DEPARTMENTS = ['Economics','English','Bangla','History','Philosophy','International Relations','Government and Politics','Public Administration','Anthropology','Geography and Environment','Urban and Regional Planning','Archaeology','Mathematics','Statistics','Physics','Chemistry','Biochemistry and Molecular Biology','Microbiology','Botany','Zoology','Environmental Sciences','Geological Sciences','Computer Science and Engineering','Information Technology','Pharmacy','Public Health and Informatics','Business Administration','Finance and Banking','Marketing','Accounting and Information Systems','Management Studies','Drama and Dramatics','Fine Arts','Law and Justice','Journalism and Media Studies','Other'];
 const $ = id => document.getElementById(id);
+const INTERESTS = ['Music','Football','Movies','Books','Travel','Food','Photography','Politics','Tech','Art','Nature','Adda'];
+let selectedMood = 'casual';
+const selectedInterests = new Set();
+INTERESTS.forEach(name => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = name;
+  b.addEventListener('click', () => {
+    if (selectedInterests.has(name)) selectedInterests.delete(name);
+    else if (selectedInterests.size < 5) selectedInterests.add(name);
+    b.classList.toggle('selected', selectedInterests.has(name));
+  });
+  $('interests').appendChild(b);
+});
+document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => {
+  selectedMood = b.dataset.mood;
+  document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x === b));
+}));
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); });
 
 let clientId = localStorage.getItem('jusa_client_id');

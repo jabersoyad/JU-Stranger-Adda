@@ -53,7 +53,10 @@ function cleanProfile(p = {}) {
   const dept = DEPARTMENTS.includes(p.dept) ? p.dept : '';
   const batch = /^\d{2}$/.test(String(p.batch || '')) ? String(p.batch) : '';
   const clientId = /^[a-zA-Z0-9-]{8,64}$/.test(String(p.clientId || '')) ? String(p.clientId) : crypto.randomUUID();
-  return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch };
+  const mood = ['casual','date','deep'].includes(p.mood) ? p.mood : 'casual';
+  const allowed = ['Music','Football','Movies','Books','Travel','Food','Photography','Politics','Tech','Art','Nature','Adda'];
+  const interests = Array.isArray(p.interests) ? [...new Set(p.interests.filter(i => allowed.includes(i)))].slice(0, 5) : [];
+  return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch, mood, interests };
 }
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 function roomKey(a, b) { return [a, b].sort().join(':'); }
@@ -64,16 +67,19 @@ function compatible(a, b) {
   if (blockedPairs.has(pairKey(pa.clientId, pb.clientId))) return false;
   if ((pa.prefDept || pb.prefDept) && !(pa.dept && pa.dept === pb.dept)) return false;
   if ((pa.prefBatch || pb.prefBatch) && !(pa.batch && pa.batch === pb.batch)) return false;
+  if ((pa.mood || 'casual') !== (pb.mood || 'casual')) return false;
   return true;
 }
 
 function publicProfile(socket) {
   const p = profiles.get(socket.id) || {};
-  return { dept: p.dept || '', batch: p.batch || '' };
+  return { dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] };
 }
 
 function tryMatch(socket) {
-  const idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other));
+  let idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other) &&
+    (profiles.get(socket.id)?.interests || []).some(i => (profiles.get(other.id)?.interests || []).includes(i)));
+  if (idx === -1) idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other));
   if (idx === -1) {
     if (!queue.includes(socket)) queue.push(socket);
     socket.emit('waiting', { online: io.engine.clientsCount });

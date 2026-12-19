@@ -28,6 +28,17 @@
       <li>✓ Temporary chat — deleted when you leave</li>
       <li>✓ Links are blocked for safety</li>
     </ul>
+    <div class="field"><span class="fieldlabel">Your mood</span>
+      <div class="moods" id="moods">
+        <button type="button" class="mood selected" data-mood="casual">☕ Casual Talk</button>
+        <button type="button" class="mood" data-mood="date">💙 Date</button>
+        <button type="button" class="mood" data-mood="deep">🌙 Deep Talk</button>
+      </div>
+      <p class="fine">You will only match with someone in the same mood.</p>
+    </div>
+    <div class="field"><span class="fieldlabel">Interests (optional, up to 5)</span>
+      <div class="chips" id="interests"></div>
+    </div>
     <label>Department (optional, the stranger can see it)
       <select id="dept"><option value="">Prefer not to say</option></select>
     </label>

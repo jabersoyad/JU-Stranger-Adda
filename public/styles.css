@@ -45,3 +45,11 @@ body{background:radial-gradient(900px 500px at 50% -10%,#0a2a5e 0%,#000 55%)}
 .send .primary{border-radius:999px}
 .online{background:#071426;border:1px solid #1450b4;border-radius:999px;padding:6px 12px}
 @media(max-width:560px){.wrap{padding:10px}.top{padding:8px 4px 12px}.chat{height:86dvh}}
+
+.field{margin:16px 0}.fieldlabel{display:block;font-weight:700;margin-bottom:8px}
+.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mood{padding:14px 6px;border-radius:16px;border:1px solid #1d4b8f;background:#071426;color:#dceaff;font-weight:700;cursor:pointer}
+.mood.selected{background:#2f7bff;color:#fff;border-color:#2f7bff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:999px;border:1px solid #1d4b8f;background:#071426;color:#dceaff;cursor:pointer}
+.chip.selected{background:#2f7bff;color:#fff;border-color:#2f7bff}
