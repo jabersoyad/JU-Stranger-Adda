@@ -268,8 +268,18 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
   res.status(500).json({ error: 'Server error' });
 });
 app.get('/api/admin/live', requireAdmin, wrap(async (req, res) => {
-  const live = [...profiles.values()].map(p => ({ gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] }));
+  const live = [...profiles.entries()].map(([socketId, p]) => ({ socketId, gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] }));
   res.json({ online: io.engine.clientsCount, live });
+}));
+app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {
+  const socketId = String(req.body?.socketId || '');
+  const p = profiles.get(socketId);
+  if (!p) return res.status(404).json({ error: 'User not live' });
+  await store.addBan({ clientHash: clientHashOf(p.clientId), ipHash: ipHashOf(p.ip), reason: String(req.body?.reason || 'admin ban'), reportId: null });
+  await refreshBanCache();
+  io.to(socketId).emit('banned');
+  io.sockets.sockets.get(socketId)?.disconnect(true);
+  res.json({ ok: true });
 }));
 app.get('/api/admin/reports', requireAdmin, wrap(async (req, res) => {
   res.json({ reports: await store.listReports(), banned: await store.listBans(), storage: store.mode });
