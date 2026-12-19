@@ -54,6 +54,12 @@
     <label>Batch (for example 52)
       <input id="batch" inputmode="numeric" maxlength="2" placeholder="52">
     </label>
+    <details class="rules"><summary>⭐ Premium (admin only)</summary>
+    <label>Premium token<input id="premiumToken" type="password" autocomplete="off" placeholder="Admin token"></label>
+    <label>Partner gender<select id="prefGender"><option value="">Any</option><option value="F">Female</option><option value="M">Male</option></select></label>
+    <label>Partner department<select id="prefDeptName"><option value="">Any</option></select></label>
+    <label>Partner batch<input id="prefBatchNum" inputmode="numeric" maxlength="2" placeholder="Any"></label>
+    <p class="fine">Premium gives priority matching and shows partner gender, hall, department and batch.</p></details>
     <label class="check"><input type="checkbox" id="prefDept"> Prefer the same department</label>
     <label class="check"><input type="checkbox" id="prefBatch"> Prefer the same batch</label>
     <label class="check strong"><input type="checkbox" id="agree"> I am 18 or older and a Jahangirnagar University student. I agree to follow the rules below.</label>
@@ -111,6 +117,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=22"></script>
+<script src="/app.js?v=23"></script>
 </body>
 </html>

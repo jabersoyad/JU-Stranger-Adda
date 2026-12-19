@@ -66,7 +66,11 @@ function cleanProfile(p = {}) {
   const interests = Array.isArray(p.interests) ? [...new Set(p.interests.filter(i => allowed.includes(i)))].slice(0, 5) : [];
   const gender = ['M','F'].includes(p.gender) ? p.gender : '';
   const hall = String(p.hall || '').trim().slice(0, 60);
-  return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch, mood, interests, gender, hall };
+  const premium = !!ADMIN_TOKEN && String(p.premiumToken || '') === ADMIN_TOKEN;
+  return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch, mood, interests, gender, hall,
+    premium, prefGender: premium && ['M','F'].includes(p.prefGender) ? p.prefGender : '',
+    prefDeptName: premium ? (DEPARTMENTS.includes(p.prefDeptName) ? p.prefDeptName : '') : '',
+    prefBatchNum: premium && /^\d{2}$/.test(String(p.prefBatchNum || '')) ? String(p.prefBatchNum) : '' };
 }
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 function roomKey(a, b) { return [a, b].sort().join(':'); }
@@ -78,6 +82,12 @@ function compatible(a, b) {
   if ((pa.prefDept || pb.prefDept) && !(pa.dept && pa.dept === pb.dept)) return false;
   if ((pa.prefBatch || pb.prefBatch) && !(pa.batch && pa.batch === pb.batch)) return false;
   if ((pa.mood || 'casual') !== (pb.mood || 'casual')) return false;
+  if (pa.prefGender && pb.gender !== pa.prefGender) return false;
+  if (pb.prefGender && pa.gender !== pb.prefGender) return false;
+  if (pa.prefDeptName && pb.dept !== pa.prefDeptName) return false;
+  if (pb.prefDeptName && pa.dept !== pb.prefDeptName) return false;
+  if (pa.prefBatchNum && pb.batch !== pa.prefBatchNum) return false;
+  if (pb.prefBatchNum && pa.batch !== pb.prefBatchNum) return false;
   return true;
 }
 
@@ -89,7 +99,7 @@ function publicProfile(socket) {
 function sharedInterest(a, b) {
   return (profiles.get(a.id)?.interests || []).some(i => (profiles.get(b.id)?.interests || []).includes(i));
 }
-function interestReady(a, b) {
+function interestReady(a, b) { if (profiles.get(a.id)?.premium || profiles.get(b.id)?.premium) return true;
   const pa = profiles.get(a.id), pb = profiles.get(b.id);
   if (sharedInterest(a, b)) return true;
   const wantsInterest = (pa?.interests || []).length || (pb?.interests || []).length;
@@ -114,7 +124,7 @@ function tryMatch(socket) {
   partners.set(socket.id, other.id);
   partners.set(other.id, socket.id);
   histories.set(roomKey(socket.id, other.id), []);
-  socket.emit('matched', { partner: publicProfile(other) });
+  socket.emit('matched', { partner: profiles.get(socket.id)?.premium ? { ...publicProfile(other), gender: profiles.get(other.id)?.gender, hall: profiles.get(other.id)?.hall, dept: profiles.get(other.id)?.dept, batch: profiles.get(other.id)?.batch } : publicProfile(other) });
   other.emit('matched', { partner: publicProfile(socket) });
 }
 

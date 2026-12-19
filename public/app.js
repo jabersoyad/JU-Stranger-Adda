@@ -36,8 +36,10 @@ function setMood(mood) {
 }
 document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
 document.body.className = 'mood-casual';
-DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); });
+DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); const o2=o.cloneNode(true); $('prefDeptName').appendChild(o2); });
 try{const sp=JSON.parse(localStorage.getItem('jusa_profile')||'null');if(sp){if(sp.gender)$('gender').value=sp.gender;if(sp.hall)$('hall').value=sp.hall;if(sp.dept)$('dept').value=sp.dept;if(sp.batch)$('batch').value=sp.batch;(sp.interests||[]).forEach(n=>{if(INTERESTS.includes(n)&&selectedInterests.size<5)selectedInterests.add(n);});document.querySelectorAll('#interests .chip').forEach(c=>c.classList.toggle('selected',selectedInterests.has(c.textContent)));if(sp.mood&&MOODS[sp.mood])setMood(sp.mood);}}catch(e){}
+try{const pt=localStorage.getItem('jusa_premium');if(pt)$('premiumToken').value=pt;}catch(e){}
+$('premiumToken').addEventListener('change',()=>{try{localStorage.setItem('jusa_premium',$('premiumToken').value);}catch(e){}});
 updateStart();
 
 let clientId = localStorage.getItem('jusa_client_id');
@@ -69,7 +71,7 @@ function showChat(status, sub) {
   $('partnerTitle').textContent = status; $('partnerSub').textContent = sub || 'JU student';
 }
 function profile() {
-  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim() };
+  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim() };
 }
 
 $('startBtn').addEventListener('click', () => {
@@ -145,6 +147,7 @@ socket.on('matched', ({ partner, resumed, history }) => {
   if (partner.mood) setMood(partner.mood);
   const bits = [MOODS[selectedMood].label];
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
+  if (partner.gender) bits.push(partner.gender + ' · ' + (partner.hall||'') + ' · ' + (partner.dept||'') + ' · Batch ' + (partner.batch||''));
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';
