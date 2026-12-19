@@ -1,10 +1,11 @@
+const showOnly=id=>{['live','images','chats','bans','out'].forEach(x=>{const el=$(x);if(el)el.style.display=x===id?'':'none';});};
 const genderName=g=>g==='F'?'Female':g==='M'?'Male':(g||'?');
 const $=id=>document.getElementById(id);
 const savedToken=localStorage.getItem('juAlapAdminToken');if(savedToken)$('token').value=savedToken;
 $('token').addEventListener('change',()=>localStorage.setItem('juAlapAdminToken',$('token').value));
 $('forget').onclick=()=>{localStorage.removeItem('juAlapAdminToken');$('token').value='';};
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{'x-admin-token':$('token').value,'content-type':'application/json'}});if(!r.ok)throw new Error(r.status);return r.json();}
-$('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out').innerHTML='';
+$('load').onclick=async()=>{showOnly('out');try{const d=await api('/api/admin/reports');$('out').innerHTML='';
  if(!d.reports.length)$('out').textContent='No reports.';
  d.reports.forEach(rep=>{const div=document.createElement('div');div.style.cssText='border:1px solid #24513a;border-radius:12px;padding:14px;margin:12px 0';
   const head=document.createElement('strong');head.textContent=rep.reason+' ['+(rep.status||'open')+'] — '+new Date(rep.at).toLocaleString();div.appendChild(head);
@@ -20,7 +21,7 @@ $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out')
   div.append(ban,sel,del);$('out').appendChild(div);});
 }catch(e){$('out').textContent='Failed: wrong token or server error.';}};
 
-$('loadLive').onclick=async()=>{try{const d=await api('/api/admin/live');$('live').innerHTML='';
+$('loadLive').onclick=async()=>{showOnly('live');try{const d=await api('/api/admin/live');$('live').innerHTML='';
  const head=document.createElement('h3');const waiting=d.live.filter(u=>u.state==='waiting');head.textContent='Live users: '+d.online+' · Waiting: '+waiting.length+' · Chatting: '+d.live.filter(u=>u.state==='chatting').length;$('live').appendChild(head);
  d.live.sort((a,b)=>(a.state==='waiting'?0:1)-(b.state==='waiting'?0:1)).forEach(u=>{const p=document.createElement('p');p.className='fine';
   p.textContent=(u.state==='waiting'?'⏳ WAITING '+u.waitingSeconds+'s · ':u.state==='chatting'?'💬 CHATTING · ':'')+genderName(u.gender)+' · '+(u.hall||'?')+' · '+(u.dept||'?')+' · Batch '+(u.batch||'?')+' · '+u.mood+' · '+(u.interests||[]).join(', ')+' ';
@@ -29,7 +30,7 @@ $('loadLive').onclick=async()=>{try{const d=await api('/api/admin/live');$('live
   p.appendChild(ban);$('live').appendChild(p);});
 }catch(e){$('live').textContent='Failed: wrong token or server error.';}};
 
-$('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('images').innerHTML='';
+$('loadImages').onclick=async()=>{showOnly('images');try{const d=await api('/api/admin/images');$('images').innerHTML='';
  const head=document.createElement('h3');head.textContent='All sent images: '+d.images.length;$('images').appendChild(head);
  for(const im of d.images){const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:10px;margin:10px 0';
   const img=document.createElement('img');img.style.cssText='max-width:100%;max-height:300px;border-radius:10px;display:block;cursor:pointer';img.title='Click to view sender';
@@ -49,7 +50,7 @@ $('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('
   const view=document.createElement('button');view.className='primary';view.textContent='View sender';view.onclick=()=>img.click();box.append(img,meta,view,del,ban);$('images').appendChild(box);}
 }catch(e){$('images').textContent='Failed: wrong token or server error.';}};
 
-$('loadChats').onclick=async()=>{try{const d=await api('/api/admin/chats');$('chats').innerHTML='';
+$('loadChats').onclick=async()=>{showOnly('chats');try{const d=await api('/api/admin/chats');$('chats').innerHTML='';
  const head=document.createElement('h3');head.textContent='Live chats: '+d.chats.length;$('chats').appendChild(head);
  d.chats.forEach(c=>{const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:12px;margin:12px 0';
   const title=document.createElement('strong');
@@ -63,7 +64,7 @@ $('loadChats').onclick=async()=>{try{const d=await api('/api/admin/chats');$('ch
   $('chats').appendChild(box);});
 }catch(e){$('chats').textContent='Failed: wrong token or server error.';}};
 
-$('loadBans').onclick=async()=>{try{const d=await api('/api/admin/bans');$('bans').innerHTML='';
+$('loadBans').onclick=async()=>{showOnly('bans');try{const d=await api('/api/admin/bans');$('bans').innerHTML='';
  const head=document.createElement('h3');head.textContent='Banned users: '+d.bans.length;$('bans').appendChild(head);
  d.bans.forEach(b=>{const p=document.createElement('p');p.className='fine';
   p.textContent=new Date(b.at).toLocaleString()+' — '+(b.reason||'banned')+' ';
@@ -71,5 +72,3 @@ $('loadBans').onclick=async()=>{try{const d=await api('/api/admin/bans');$('bans
   un.onclick=async()=>{if(!confirm('Unban this user?'))return;await api('/api/admin/bans/'+b.id,{method:'DELETE'});p.remove();};
   p.appendChild(un);$('bans').appendChild(p);});
 }catch(e){$('bans').textContent='Failed: wrong token or server error.';}};
-
-$('loadAll').onclick=()=>{$('loadLive').click();$('loadImages').click();$('loadChats').click();$('loadBans').click();$('load').click();};
