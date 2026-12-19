@@ -39,7 +39,13 @@ $('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('
   del.onclick=async()=>{await api('/api/admin/images/'+im.id,{method:'DELETE'});box.remove();};
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban sender';
   ban.onclick=async()=>{if(!confirm('Ban this sender?'))return;await api('/api/admin/ban-image-sender',{method:'POST',body:JSON.stringify({imageId:im.id})});ban.textContent='Banned';ban.disabled=true;};
-  img.onclick=()=>{const w=window.open('','_blank');w.document.write('<title>Image sender</title><body style="font-family:sans-serif;background:#07130d;color:#fff;padding:20px"><h2>Image sender</h2><img src="'+img.src+'" style="max-width:100%;border-radius:12px"><p><b>'+genderName(im.gender)+'</b></p><p>Hall: '+(im.hall||'?')+'</p><p>Department: '+(im.dept||'?')+'</p><p>Batch: '+(im.batch||'?')+'</p><p>Mood: '+(im.mood||'')+'</p><p>Sent: '+new Date(im.at).toLocaleString()+'</p></body>');w.document.close();};
+  img.onclick=()=>{const ov=document.createElement('div');
+   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;overflow:auto;padding:20px;color:#fff';
+   ov.innerHTML='<button style="float:right;font-size:20px">✕ Close</button><h2>Image sender</h2>';
+   const big=document.createElement('img');big.src=img.src;big.style.cssText='max-width:100%;border-radius:12px;display:block';
+   const info=document.createElement('div');
+   info.innerHTML='<p><b>'+genderName(im.gender)+'</b></p><p>Hall: '+(im.hall||'?')+'</p><p>Department: '+(im.dept||'?')+'</p><p>Batch: '+(im.batch||'?')+'</p><p>Mood: '+(im.mood||'')+'</p><p>Sent: '+new Date(im.at).toLocaleString()+'</p>';
+   ov.append(big,info);ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);};
   box.append(img,meta,del,ban);$('images').appendChild(box);}
 }catch(e){$('images').textContent='Failed: wrong token or server error.';}};
 
