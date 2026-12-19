@@ -28,9 +28,9 @@
       <li>✓ Temporary chat — deleted when you leave</li>
       <li>✓ Links are blocked for safety</li>
     </ul>
-    <div class="field"><span class="fieldlabel">Your mood</span>
+    <div class="field"><span class="fieldlabel">Your mood (must select one)</span>
       <div class="moods" id="moods">
-        <button type="button" class="mood selected" data-mood="casual">☕ Casual Talk</button>
+        <button type="button" class="mood" data-mood="casual">☕ Casual Talk</button>
         <button type="button" class="mood" data-mood="date">💙 Date</button>
         <button type="button" class="mood" data-mood="deep">🌙 Deep Talk</button>
       </div>
@@ -48,7 +48,7 @@
     <label class="check"><input type="checkbox" id="prefDept"> Prefer the same department</label>
     <label class="check"><input type="checkbox" id="prefBatch"> Prefer the same batch</label>
     <label class="check strong"><input type="checkbox" id="agree"> I am 18 or older and a Jahangirnagar University student. I agree to follow the rules below.</label>
-    <button id="startBtn" class="primary" disabled>Start chatting →</button>
+    <button id="startBtn" class="primary" disabled>Select a mood first</button>
     <button id="installBtn" class="ghost wide hidden">Install JU Alap app</button>
     <p class="fine">Self-declaration only — JU identity is not verified. Be careful with personal information.</p>
     <details class="rules">
@@ -103,6 +103,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=7"></script>
+<script src="/app.js?v=8"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 const DEPARTMENTS = ['Economics','English','Bangla','History','Philosophy','International Relations','Government and Politics','Public Administration','Anthropology','Geography and Environment','Urban and Regional Planning','Archaeology','Mathematics','Statistics','Physics','Chemistry','Biochemistry and Molecular Biology','Microbiology','Botany','Zoology','Environmental Sciences','Geological Sciences','Computer Science and Engineering','Information Technology','Pharmacy','Public Health and Informatics','Business Administration','Finance and Banking','Marketing','Accounting and Information Systems','Management Studies','Drama and Dramatics','Fine Arts','Law and Justice','Journalism and Media Studies','Other'];
 const $ = id => document.getElementById(id);
 const INTERESTS = ['Music','Football','Movies','Books','Travel','Food','Photography','Politics','Tech','Art','Nature','Adda'];
-let selectedMood = 'casual';
+let selectedMood = null;
 const selectedInterests = new Set();
 INTERESTS.forEach(name => {
   const b = document.createElement('button');
@@ -18,14 +18,21 @@ const MOODS = {
   date: { label: '💙 Date', title: 'Date', sub: 'Romantic mood, respect first', placeholder: 'Say something sweet…', intro: 'Date mood connected. Be respectful, no pressure, no personal information unless you want to share.' },
   deep: { label: '🌙 Deep Talk', title: 'Deep Talk', sub: 'Slow, honest conversation', placeholder: 'Share what is on your mind…', intro: 'Deep Talk connected. Listen first, judge less.' }
 };
+function updateStart() {
+  const ready = !!selectedMood && $('agree').checked;
+  $('startBtn').disabled = !ready;
+  $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →');
+}
 function setMood(mood) {
-  selectedMood = MOODS[mood] ? mood : 'casual';
+  selectedMood = MOODS[mood] ? mood : null;
+  if (!selectedMood) return;
   document.body.className = 'mood-' + selectedMood;
   document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x.dataset.mood === selectedMood));
   $('msgInput').placeholder = MOODS[selectedMood].placeholder;
+  updateStart();
 }
 document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
-setMood('casual');
+document.body.className = 'mood-casual';
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); });
 
 let clientId = localStorage.getItem('jusa_client_id');
@@ -34,7 +41,7 @@ if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem('jusa_clie
 const socket = io();
 let matched = false, typingTimer = null, joined = false, firstConnect = true;
 
-$('agree').addEventListener('change', e => { $('startBtn').disabled = !e.target.checked; });
+$('agree').addEventListener('change', updateStart);
 
 function saveState() {
   try {
@@ -58,6 +65,7 @@ function profile() {
 }
 
 $('startBtn').addEventListener('click', () => {
+  if (!selectedMood) return;
   showChat('Finding your ' + MOODS[selectedMood].title + ' stranger…', MOODS[selectedMood].sub);
   $('messages').innerHTML = '';
   addMsg('Matching… waiting for someone from JU.', 'system');
