@@ -158,6 +158,16 @@ function addImage(url, cls){const d=document.createElement('div');d.className='m
 socket.on('image', ({url}) => { $('typing').classList.add('hidden'); addImage(url,'them'); });
 socket.on('image_sent', ({url}) => addImage(url,'me'));
 $('imgBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;} $('imgFile').click(); };
+$('camBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;} $('camFile').click(); };
+async function sendImageFile(f){
+  if(!f) return;
+  if(f.size>8*1024*1024){addMsg('Image is too large.','system');return;}
+  const bmp=await createImageBitmap(f); const scale=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  socket.emit('image',{dataUrl:c.toDataURL('image/jpeg',0.82)});
+}
+$('camFile').addEventListener('change', e=>{ sendImageFile(e.target.files[0]); e.target.value=''; });
 $('imgFile').addEventListener('change', async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   if(f.size>8*1024*1024){addMsg('Image is too large.','system');return;}

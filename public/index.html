@@ -87,7 +87,7 @@
     <div id="messages" class="messages" aria-live="polite"></div>
     <div id="typing" class="typing hidden">Stranger is typing…</div>
     <form id="sendForm" class="send">
-      <button type="button" id="imgBtn" class="ghost" title="Send image">📷</button><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="msgInput" maxlength="500" autocomplete="off" placeholder="Write a message… (Enter = send)">
+      <button type="button" id="imgBtn" class="ghost" title="Send image">📷</button><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp" class="hidden"><button type="button" id="camBtn" class="ghost" title="Take photo">📸</button><input type="file" id="camFile" accept="image/*" capture="environment" class="hidden"><input id="msgInput" maxlength="500" autocomplete="off" placeholder="Write a message… (Enter = send)">
       <button class="primary small" type="submit">Send</button>
     </form>
     <p class="fine">Links are blocked. Never send sexual images or images of anyone under 18.</p>
@@ -112,6 +112,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=17"></script>
+<script src="/app.js?v=18"></script>
 </body>
 </html>
