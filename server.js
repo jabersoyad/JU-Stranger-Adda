@@ -208,7 +208,7 @@ io.on('connection', socket => {
     const id = crypto.randomUUID();
     try {
       await store.saveImage({ id, mime: m[1], data, expiresAt: now + 7 * 24 * 3600 * 1000,
-        senderHash: clientHashOf(profiles.get(socket.id)?.clientId) });
+        senderHash: clientHashOf(profiles.get(socket.id)?.clientId), senderIpHash: ipHashOf(profiles.get(socket.id)?.ip), at: new Date().toISOString() });
     } catch (e) { socket.emit('system', 'Image could not be saved. Try again.'); return; }
     const hist = histories.get(roomKey(socket.id, partnerId)) || [];
     hist.push({ from: profiles.get(socket.id)?.clientId || socket.id, text: '[image ' + id + ']', at: new Date().toISOString() });
@@ -306,6 +306,21 @@ app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {
   await refreshBanCache();
   io.to(socketId).emit('banned');
   io.sockets.sockets.get(socketId)?.disconnect(true);
+  res.json({ ok: true });
+}));
+app.get('/api/admin/images', requireAdmin, wrap(async (req, res) => {
+  res.json({ images: await store.listImages(100) });
+}));
+app.delete('/api/admin/images/:id', requireAdmin, wrap(async (req, res) => {
+  res.json({ ok: await store.deleteImage(req.params.id) });
+}));
+app.post('/api/admin/ban-image-sender', requireAdmin, wrap(async (req, res) => {
+  const img = (await store.listImages(500)).find(i => i.id === req.body?.imageId);
+  if (!img) return res.status(404).json({ error: 'not found' });
+  await store.addBan({ clientHash: img.senderHash, ipHash: img.senderIpHash, reason: 'image abuse / crime prevention' });
+  await refreshBanCache();
+  io.sockets.sockets.forEach(sk => { const pr = profiles.get(sk.id);
+    if (pr && (clientHashOf(pr.clientId) === img.senderHash || ipHashOf(pr.ip) === img.senderIpHash)) sk.emit('banned'); });
   res.json({ ok: true });
 }));
 app.get('/api/admin/reports', requireAdmin, wrap(async (req, res) => {

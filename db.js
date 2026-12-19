@@ -60,6 +60,8 @@ function createMemoryStore() {
     async listBans() { return bans.slice(); },
     async saveImage(img) { images.set(img.id, img); },
     async getImage(id) { const i = images.get(id); return i && i.expiresAt > Date.now() ? i : null; },
+    async listImages(limit=100) { return [...images.values()].filter(i=>i.expiresAt>Date.now()).slice(-limit).reverse().map(i=>({id:i.id,at:i.at,senderHash:i.senderHash,senderIpHash:i.senderIpHash})); },
+    async deleteImage(id) { return images.delete(id); },
     async close() {}
   };
 }
@@ -94,8 +96,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS bans_ip_hash_idx ON bans (ip_hash) WHERE ip_ha
 CREATE TABLE IF NOT EXISTS images (
   id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   expires_at TIMESTAMPTZ NOT NULL, mime TEXT NOT NULL, data BYTEA NOT NULL,
-  sender_hash TEXT
+  sender_hash TEXT, sender_ip_hash TEXT
 );
+ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_ip_hash TEXT;
 `;
 
 function rowToReport(row) {
@@ -173,13 +176,18 @@ function createPostgresStore(pool) {
     },
     async saveImage(img) {
       await pool.query('DELETE FROM images WHERE expires_at < now()');
-      await pool.query('INSERT INTO images (id, expires_at, mime, data, sender_hash) VALUES ($1,$2,$3,$4,$5)',
-        [img.id, new Date(img.expiresAt).toISOString(), img.mime, img.data, img.senderHash || null]);
+      await pool.query('INSERT INTO images (id, expires_at, mime, data, sender_hash, sender_ip_hash) VALUES ($1,$2,$3,$4,$5,$6)',
+        [img.id, new Date(img.expiresAt).toISOString(), img.mime, img.data, img.senderHash || null, img.senderIpHash || null]);
     },
     async getImage(id) {
       const { rows } = await pool.query('SELECT mime, data FROM images WHERE id=$1 AND expires_at > now()', [id]);
       return rows.length ? { mime: rows[0].mime, data: rows[0].data } : null;
     },
+    async listImages(limit=100) {
+      const { rows } = await pool.query('SELECT id, created_at, sender_hash, sender_ip_hash FROM images WHERE expires_at > now() ORDER BY created_at DESC LIMIT $1',[limit]);
+      return rows.map(r=>({id:r.id,at:r.created_at,senderHash:r.sender_hash,senderIpHash:r.sender_ip_hash}));
+    },
+    async deleteImage(id) { const r=await pool.query('DELETE FROM images WHERE id=$1',[id]); return r.rowCount>0; },
     async close() { await pool.end(); }
   };
 }

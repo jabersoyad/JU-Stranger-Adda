@@ -27,3 +27,16 @@ $('loadLive').onclick=async()=>{try{const d=await api('/api/admin/live');$('live
   ban.onclick=async()=>{if(!confirm('Ban this device?'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:u.socketId,reason:'false information / admin ban'})});ban.textContent='Banned';ban.disabled=true;};
   p.appendChild(ban);$('live').appendChild(p);});
 }catch(e){$('live').textContent='Failed: wrong token or server error.';}};
+
+$('loadImages').onclick=async()=>{try{const d=await api('/api/admin/images');$('images').innerHTML='';
+ const head=document.createElement('h3');head.textContent='All sent images: '+d.images.length;$('images').appendChild(head);
+ for(const im of d.images){const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:10px;margin:10px 0';
+  const img=document.createElement('img');img.style.cssText='max-width:100%;max-height:300px;border-radius:10px;display:block';
+  const r=await fetch('/api/image/'+im.id); if(r.ok){img.src=URL.createObjectURL(await r.blob());}
+  const meta=document.createElement('p');meta.className='fine';meta.textContent=new Date(im.at).toLocaleString();
+  const del=document.createElement('button');del.className='ghost';del.textContent='Delete image';
+  del.onclick=async()=>{await api('/api/admin/images/'+im.id,{method:'DELETE'});box.remove();};
+  const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban sender';
+  ban.onclick=async()=>{if(!confirm('Ban this sender?'))return;await api('/api/admin/ban-image-sender',{method:'POST',body:JSON.stringify({imageId:im.id})});ban.textContent='Banned';ban.disabled=true;};
+  box.append(img,meta,del,ban);$('images').appendChild(box);}
+}catch(e){$('images').textContent='Failed: wrong token or server error.';}};
