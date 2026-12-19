@@ -25,21 +25,21 @@ function profile() {
 }
 
 $('startBtn').addEventListener('click', () => {
-  showChat('Stranger khujchi…', 'Queue te acho, ektu wait koro');
+  showChat('Finding a stranger…', 'You are in the queue, please wait');
   $('messages').innerHTML = '';
-  addMsg('Matching… JU er karo jonno wait korchi.', 'system');
+  addMsg('Matching… waiting for someone from JU.', 'system');
   socket.emit('join_queue', profile());
 });
 
 socket.on('online_count', n => { $('onlineCount').textContent = n; });
-socket.on('waiting', () => { if (!matched) showChat('Stranger khujchi…', 'Keu online holei connect hobe'); });
+socket.on('waiting', () => { if (!matched) showChat('Finding a stranger…', 'You will connect when someone is online'); });
 socket.on('matched', ({ partner }) => {
   matched = true;
   const bits = ['JU student'];
   if (partner.dept) bits.push(partner.dept);
   if (partner.batch) bits.push('Batch ' + partner.batch);
-  showChat('Connected! Adda shuru koro 🌿', bits.join(' • '));
-  addMsg('Ekjon JU stranger connect hoyeche. Hi bolo! Personal info share koro na.', 'system');
+  showChat('Connected! Start chatting', bits.join(' • '));
+  addMsg('A JU stranger is connected. Say hi! Be careful with personal information.', 'system');
   $('msgInput').focus();
 });
 socket.on('message', ({ text }) => { $('typing').classList.add('hidden'); addMsg(text, 'them'); });
@@ -48,10 +48,10 @@ socket.on('system', text => addMsg(text, 'system'));
 socket.on('typing', on => $('typing').classList.toggle('hidden', !on || !matched));
 socket.on('partner_left', () => {
   matched = false;
-  showChat('Stranger chole geche', 'Next chap dile notun karo sathe connect hobe');
-  addMsg('Stranger chat sesh koreche.', 'system');
+  showChat('Stranger left', 'Press Next to connect with someone new');
+  addMsg('The stranger ended the chat.', 'system');
 });
-socket.on('banned', () => { addMsg('Tumi banned. Rules vangle access bondho thake.', 'system'); });
+socket.on('banned', () => { addMsg('You are banned for breaking the rules.', 'system'); });
 
 $('sendForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -69,7 +69,7 @@ $('msgInput').addEventListener('input', () => {
 
 $('nextBtn').addEventListener('click', () => {
   matched = false; $('messages').innerHTML = '';
-  showChat('Stranger khujchi…', 'Notun karo jonno wait korchi');
+  showChat('Finding a stranger…', 'Waiting for someone new');
   socket.emit('next');
 });
 $('leaveBtn').addEventListener('click', () => {
@@ -78,7 +78,7 @@ $('leaveBtn').addEventListener('click', () => {
 });
 $('blockBtn').addEventListener('click', () => {
   matched = false; $('messages').innerHTML = '';
-  showChat('Blocked. Notun stranger khujchi…', 'Ei manush tar sathe ar match hobe na');
+  showChat('Blocked. Finding a new stranger…', 'You will not match with this person again');
   socket.emit('block');
 });
 $('reportBtn').addEventListener('click', () => $('reportDialog').showModal());

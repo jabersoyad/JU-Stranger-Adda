@@ -92,17 +92,12 @@ function endChat(socket, notifyPartner = true) {
   return partnerId;
 }
 
-// ---------- content filter: links, phone, email, social handles ----------
+// ---------- content filter: links only ----------
 const BLOCKED_PATTERNS = [
-  /https?:\/\//i, /www\./i, /\b[a-z0-9-]+\.(com|net|org|bd|io|me|gg|xyz|info|site|online)\b/i,
-  /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i,
-  /(\+?880|0)1[3-9][\s-]?\d{4}[\s-]?\d{4}/, /\b\d{11}\b/,
-  /@[a-z0-9._]{3,}/i,
-  /\b(facebook|instagram|whatsapp|telegram|messenger|snapchat|tiktok|imo|viber)\b.*\b(id|username|handle|number|profile|link|add|search|dm|inbox)\b/i,
-  /\b(fb|ig|insta)\s*[:\-]?\s*[a-z0-9._]{3,}/i,
-  /\b(bkash|nagad|rocket)\b.*\d{6,}/i
+  /https?:\/\//i, /www\./i,
+  /(?<![@\w.-])[a-z0-9-]+\.(com|net|org|bd|io|me|gg|xyz|info|site|online)\b/i
 ];
-function containsContact(text) { return BLOCKED_PATTERNS.some(rx => rx.test(text)); }
+function containsLink(text) { return BLOCKED_PATTERNS.some(rx => rx.test(text)); }
 
 io.on('connection', socket => {
   io.emit('online_count', io.engine.clientsCount);
@@ -129,11 +124,11 @@ io.on('connection', socket => {
     const now = Date.now();
     socket.data.msgTimes = socket.data.msgTimes.filter(t => now - t < 60000);
     if (socket.data.msgTimes.length >= 25 || (socket.data.lastMsg && now - socket.data.lastMsg < 350)) {
-      socket.emit('system', 'Ektu slow koro, rate limit. / Please slow down.');
+      socket.emit('system', 'Please slow down.');
       return;
     }
-    if (containsContact(text)) {
-      socket.emit('system', 'Link, phone, email ba social handle share kora jabe na. / Contact details are blocked for safety.');
+    if (containsLink(text)) {
+      socket.emit('system', 'Links are blocked for safety.');
       return;
     }
     socket.data.msgTimes.push(now); socket.data.lastMsg = now;
@@ -184,7 +179,7 @@ io.on('connection', socket => {
       socket.emit('system', 'Report received. Dhonnobad. Chaile Next chap dao.');
     } catch (e) {
       console.error('save report failed:', e.message);
-      socket.emit('system', 'Report save hoyni, abar try koro. / Report failed, please retry.');
+      socket.emit('system', 'Report failed, please try again.');
     }
   });
 

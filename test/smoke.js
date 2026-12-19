@@ -27,13 +27,17 @@ function once(socket, event, timeout = 4000) {
     console.log('matched:', ra.partner, rb.partner);
 
     const got = once(b, 'message');
-    a.emit('message', 'Hi, cha naki coffee?');
+    a.emit('message', 'Hi, tea or coffee?');
     console.log('message delivered:', (await got).text);
 
+    const social = once(b, 'message');
+    await wait(400);
+    a.emit('message', 'my instagram is @mir.test and number 01712345678');
+    console.log('social/contact allowed:', (await social).text);
     const blocked = once(a, 'system');
     await wait(400);
-    a.emit('message', 'amar number 01712345678');
-    console.log('contact blocked:', await blocked);
+    a.emit('message', 'visit https://example.com now');
+    console.log('link blocked:', await blocked);
 
     a.emit('report', { reason: 'spam' });
     await wait(300);

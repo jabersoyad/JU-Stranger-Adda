@@ -1,4 +1,4 @@
-# JU Stranger Adda 🌿
+# JU Stranger Adda
 
 Anonymous one-to-one **text-only** chat for Jahangirnagar University students.
 Original name and design, inspired by the anonymous-chat format. Not an official JU service.
@@ -8,7 +8,7 @@ Original name and design, inspired by the anonymous-chat format. Not an official
 - Optional department + batch, with same-department / same-batch matching preference
 - Random 1-to-1 matching queue, online count, typing indicator
 - Next / Leave / Report / Block (blocked pairs never rematch)
-- Auto-filter: links, phone numbers, emails, social handles, bKash/Nagad numbers
+- Auto-filter: links only (social accounts and other contact details are allowed)
 - Rate limit (25 msgs/min), 500-character limit, no photos, no signup
 - Chats live in server memory only and are deleted when a chat ends.
   Only a **reported** chat keeps a snapshot (last 50 messages) for moderation.
@@ -70,7 +70,7 @@ Vercel is **not** suitable for the Socket.IO server as-is (serverless, no long-l
 ## Safety / moderation responsibilities
 - JU identity is self-declared only — say so publicly (the site already does).
 - Check `/admin.html` regularly, ban abusers, and never publish report snapshots.
-- Keep the contact filter on; do not add photo/link sharing.
+- Keep the link filter on; do not add photo sharing.
 - Bans match on hashed client ID **and** hashed IP. On shared hall Wi-Fi an IP
   ban can also block other students on the same network — ban from a report
   only when you are sure, and expect some collateral on shared connections.
