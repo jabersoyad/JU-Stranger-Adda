@@ -58,7 +58,9 @@ function cleanProfile(p = {}) {
   const mood = ['casual','date','deep'].includes(p.mood) ? p.mood : 'casual';
   const allowed = ['Music','Football','Movies','Books','Travel','Food','Photography','Politics','Tech','Art','Nature','Adda'];
   const interests = Array.isArray(p.interests) ? [...new Set(p.interests.filter(i => allowed.includes(i)))].slice(0, 5) : [];
-  return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch, mood, interests };
+  const gender = ['M','F'].includes(p.gender) ? p.gender : '';
+  const hall = String(p.hall || '').trim().slice(0, 60);
+  return { clientId, dept, batch, prefDept: !!p.prefDept, prefBatch: !!p.prefBatch, mood, interests, gender, hall };
 }
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 function roomKey(a, b) { return [a, b].sort().join(':'); }
@@ -216,8 +218,8 @@ io.on('connection', socket => {
         reporterHash: me ? clientHashOf(me.clientId) : null,
         reportedHash: them ? clientHashOf(them.clientId) : null,
         reportedIpHash: them ? ipHashOf(them.ip) : null,
-        reporterProfile: me ? { dept: me.dept, batch: me.batch } : {},
-        reportedProfile: them ? { dept: them.dept, batch: them.batch } : {},
+        reporterProfile: me ? { dept: me.dept, batch: me.batch, gender: me.gender, hall: me.hall } : {},
+        reportedProfile: them ? { dept: them.dept, batch: them.batch, gender: them.gender, hall: them.hall } : {},
         snapshot: partnerId ? (histories.get(roomKey(socket.id, partnerId)) || []).map(m => ({ who: m.from === me?.clientId ? 'reporter' : 'reported', text: m.text, at: m.at })) : []
       });
       socket.emit('system', 'Report received. Thank you. You can press Next.');
@@ -261,6 +263,10 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
   console.error('admin api failed:', e.message);
   res.status(500).json({ error: 'Server error' });
 });
+app.get('/api/admin/live', requireAdmin, wrap(async (req, res) => {
+  const live = [...profiles.values()].map(p => ({ gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] }));
+  res.json({ online: io.engine.clientsCount, live });
+}));
 app.get('/api/admin/reports', requireAdmin, wrap(async (req, res) => {
   res.json({ reports: await store.listReports(), banned: await store.listBans(), storage: store.mode });
 }));

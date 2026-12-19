@@ -4,7 +4,7 @@ $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out')
  if(!d.reports.length)$('out').textContent='No reports.';
  d.reports.forEach(rep=>{const div=document.createElement('div');div.style.cssText='border:1px solid #24513a;border-radius:12px;padding:14px;margin:12px 0';
   const head=document.createElement('strong');head.textContent=rep.reason+' ['+(rep.status||'open')+'] — '+new Date(rep.at).toLocaleString();div.appendChild(head);
-  const meta=document.createElement('p');meta.className='fine';meta.textContent='Reported: '+(rep.reportedProfile.dept||'?')+' '+(rep.reportedProfile.batch||'')+' · Reporter: '+(rep.reporterProfile.dept||'?')+' '+(rep.reporterProfile.batch||'');div.appendChild(meta);
+  const meta=document.createElement('p');meta.className='fine';meta.textContent='Reported: '+(rep.reportedProfile.gender||'?')+' · '+(rep.reportedProfile.hall||'?')+' · '+(rep.reportedProfile.dept||'?')+' '+(rep.reportedProfile.batch||'')+' · Reporter: '+(rep.reporterProfile.gender||'?')+' · '+(rep.reporterProfile.hall||'?')+' · '+(rep.reporterProfile.dept||'?')+' '+(rep.reporterProfile.batch||'');div.appendChild(meta);
   rep.snapshot.forEach(m=>{const p=document.createElement('p');p.textContent=m.who+': '+m.text;div.appendChild(p);});
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban reported user';
   ban.onclick=async()=>{await api('/api/admin/ban',{method:'POST',body:JSON.stringify({reportId:rep.id,reason:rep.reason})});ban.textContent='Banned';};
@@ -15,3 +15,10 @@ $('load').onclick=async()=>{try{const d=await api('/api/admin/reports');$('out')
   del.onclick=async()=>{await api('/api/admin/reports/'+rep.id,{method:'DELETE'});div.remove();};
   div.append(ban,sel,del);$('out').appendChild(div);});
 }catch(e){$('out').textContent='Failed: wrong token or server error.';}};
+
+$('loadLive').onclick=async()=>{try{const d=await api('/api/admin/live');$('live').innerHTML='';
+ const head=document.createElement('h3');head.textContent='Live users: '+d.online;$('live').appendChild(head);
+ d.live.forEach(u=>{const p=document.createElement('p');p.className='fine';
+  p.textContent=(u.gender||'?')+' · '+(u.hall||'?')+' · '+(u.dept||'?')+' · Batch '+(u.batch||'?')+' · '+u.mood+' · '+(u.interests||[]).join(', ');
+  $('live').appendChild(p);});
+}catch(e){$('live').textContent='Failed: wrong token or server error.';}};

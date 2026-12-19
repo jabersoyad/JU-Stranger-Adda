@@ -19,10 +19,12 @@ const MOODS = {
   deep: { label: '🌙 Deep Talk', title: 'Deep Talk', sub: 'Slow, honest conversation', placeholder: 'Share what is on your mind…', intro: 'Deep Talk connected. Listen first, judge less.' }
 };
 function updateStart() {
-  const ready = !!selectedMood && $('agree').checked;
+  const filled = $('gender').value && $('hall').value.trim() && $('dept').value && /^\d{2}$/.test($('batch').value.trim());
+  const ready = !!selectedMood && filled && $('agree').checked;
   $('startBtn').disabled = !ready;
-  $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →');
+  $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!filled ? 'Fill verification information' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →'));
 }
+['gender','hall','dept','batch'].forEach(id => $(id).addEventListener('input', updateStart));
 function setMood(mood) {
   selectedMood = MOODS[mood] ? mood : null;
   if (!selectedMood) return;
@@ -61,7 +63,7 @@ function showChat(status, sub) {
   $('partnerTitle').textContent = status; $('partnerSub').textContent = sub || 'JU student';
 }
 function profile() {
-  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests] };
+  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim() };
 }
 
 $('startBtn').addEventListener('click', () => {

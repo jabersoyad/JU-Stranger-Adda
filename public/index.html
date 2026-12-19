@@ -39,10 +39,19 @@
     <div class="field"><span class="fieldlabel">Interests (optional, up to 5)</span>
       <div class="chips" id="interests"></div>
     </div>
-    <label>Department (optional, the stranger can see it)
-      <select id="dept"><option value="">Prefer not to say</option></select>
+    <div class="field"><span class="fieldlabel">Verification information (must fill)</span>
+      <p class="fine">The stranger cannot see your gender or hall. Only the admin can see gender, hall, department and batch for moderation and verification. Wrong or false information will be banned.</p>
+    </div>
+    <label>Gender
+      <select id="gender"><option value="">Select gender</option><option value="M">Male</option><option value="F">Female</option></select>
     </label>
-    <label>Batch (optional, for example 52)
+    <label>Hall
+      <input id="hall" maxlength="60" placeholder="Your hall name, or Non-resident">
+    </label>
+    <label>Department
+      <select id="dept"><option value="">Select department</option></select>
+    </label>
+    <label>Batch (for example 52)
       <input id="batch" inputmode="numeric" maxlength="2" placeholder="52">
     </label>
     <label class="check"><input type="checkbox" id="prefDept"> Prefer the same department</label>
@@ -50,7 +59,7 @@
     <label class="check strong"><input type="checkbox" id="agree"> I am 18 or older and a Jahangirnagar University student. I agree to follow the rules below.</label>
     <button id="startBtn" class="primary" disabled>Select a mood first</button>
     <button id="installBtn" class="ghost wide hidden">Install JU Alap app</button>
-    <p class="fine">Self-declaration only — JU identity is not verified. Be careful with personal information.</p>
+    <p class="fine">Information is self-declared and checked by admin during moderation. Wrong or false information will be banned.</p>
     <details class="rules">
       <summary>Safety rules</summary>
       <ul>
@@ -103,6 +112,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=9"></script>
+<script src="/app.js?v=10"></script>
 </body>
 </html>
