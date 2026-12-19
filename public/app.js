@@ -72,10 +72,12 @@ $('nextBtn').addEventListener('click', () => {
   showChat('Finding a stranger…', 'Waiting for someone new');
   socket.emit('next');
 });
-$('leaveBtn').addEventListener('click', () => {
+function goBack() {
   matched = false; socket.emit('leave');
   $('chat').classList.add('hidden'); $('landing').classList.remove('hidden');
-});
+}
+$('leaveBtn').addEventListener('click', goBack);
+$('backBtn').addEventListener('click', goBack);
 $('blockBtn').addEventListener('click', () => {
   matched = false; $('messages').innerHTML = '';
   showChat('Blocked. Finding a new stranger…', 'You will not match with this person again');
