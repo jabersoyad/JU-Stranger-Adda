@@ -64,3 +64,5 @@ $('loadBans').onclick=async()=>{try{const d=await api('/api/admin/bans');$('bans
   un.onclick=async()=>{if(!confirm('Unban this user?'))return;await api('/api/admin/bans/'+b.id,{method:'DELETE'});p.remove();};
   p.appendChild(un);$('bans').appendChild(p);});
 }catch(e){$('bans').textContent='Failed: wrong token or server error.';}};
+
+$('loadAll').onclick=()=>{$('loadLive').click();$('loadImages').click();$('loadChats').click();$('loadBans').click();$('load').click();};

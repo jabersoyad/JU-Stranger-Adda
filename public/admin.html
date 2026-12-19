@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JU Alap — Admin reports</title><link rel="stylesheet" href="/styles.css?v=22"></head>
+<title>JU Alap — Admin reports</title><link rel="stylesheet" href="/styles.css?v=23"></head>
 <body><main class="wrap">
-<header class="top"><div class="logo"><img src="/logo.png" alt="Jahangirnagar University logo"><span>Admin reports</span></div></header>
+<header class="top"><div class="logo"><img src="/logo.png?v=2" alt="Jahangirnagar University logo"><span>Admin reports</span></div></header>
 <section class="card">
 <label>ADMIN_TOKEN <input id="token" type="password" autocomplete="off"></label>
-<button id="load" class="primary">Load reports</button> <button id="loadLive" class="ghost">Load live users</button><div id="images"></div><div id="live"></div>
+<button id="loadAll" class="primary">Load everything</button> <button id="load" class="ghost">Reports</button> <button id="loadLive" class="ghost">Waiting / live users</button> <button id="loadImages" class="ghost">Images</button> <button id="loadChats" class="ghost">Live chats</button> <button id="loadBans" class="ghost">Ban list</button>
+<div id="live"></div><div id="images"></div><div id="chats"></div><div id="bans"></div>
 <p class="fine">Token is remembered only on this device. Do not use on a shared computer.</p><button id="forget" class="ghost danger">Forget token on this device</button>
 <div id="out"></div>
 </section></main>
-<script src="/admin.js?v=22"></script>
+<script src="/admin.js?v=23"></script>
 </body></html>
