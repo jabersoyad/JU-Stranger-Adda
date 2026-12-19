@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JU Stranger Adda — Jahangirnagar University anonymous chat</title>
+<meta name="description" content="Anonymous one-to-one text adda for Jahangirnagar University students. Text only, no signup, chats deleted when you leave.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="logo">🌿 JU Stranger Adda</div>
+    <div class="online"><span class="dot"></span><span id="onlineCount">–</span> online</div>
+  </header>
+  <section id="landing" class="card">
+    <h1>JU er ekjon stranger er sathe adda dao.</h1>
+    <p class="sub">Talk to one random Jahangirnagar University student. Text only. No signup, no profile, no photo.</p>
+    <ul class="points">
+      <li>✓ Anonymous — naam, chobi, number kichui na</li>
+      <li>✓ Chat temporary — leave korlei delete</li>
+      <li>✓ Link, phone, email, social handle auto-blocked</li>
+    </ul>
+    <label>Department (optional, stranger dekhte pabe)
+      <select id="dept"><option value="">Bolbo na / Prefer not to say</option></select>
+    </label>
+    <label>Batch (optional, jemon 52)
+      <input id="batch" inputmode="numeric" maxlength="2" placeholder="52">
+    </label>
+    <label class="check"><input type="checkbox" id="prefDept"> Same department hole valo hoy</label>
+    <label class="check"><input type="checkbox" id="prefBatch"> Same batch hole valo hoy</label>
+    <label class="check strong"><input type="checkbox" id="agree"> Ami 18+ ebong Jahangirnagar University er student. Niche er rules mene cholbo.</label>
+    <button id="startBtn" class="primary" disabled>Start chatting →</button>
+    <p class="fine">Self-declaration only — JU identity verify kora hoy na. Tai personal info kokhonoi share koro na.</p>
+    <details class="rules">
+      <summary>Safety rules / Nirapotta</summary>
+      <ul>
+        <li>Respectful thako. Harassment, sexual talk, hate speech, spam, scam nishiddho.</li>
+        <li>Phone, email, Facebook/Instagram handle, address, taka (bKash/Nagad) share koro na — system block korbe.</li>
+        <li>Keu uncomfortable korle Report + Block kore Next chap dao.</li>
+        <li>Emergency hole <strong>999</strong> e call koro. Mental health support: Kaan Pete Roi.</li>
+        <li>Report korle sudhu oi chat er snapshot moderation er jonno rakha hoy. Normal chat save hoy na.</li>
+      </ul>
+    </details>
+  </section>
+  <section id="chat" class="card chat hidden">
+    <div class="chathead">
+      <div><strong id="partnerTitle">Stranger khujchi…</strong><div id="partnerSub" class="muted">JU student</div></div>
+      <div class="actions">
+        <button id="reportBtn" class="ghost">Report</button>
+        <button id="blockBtn" class="ghost danger">Block</button>
+        <button id="nextBtn" class="ghost">Next →</button>
+        <button id="leaveBtn" class="ghost danger">Leave</button>
+      </div>
+    </div>
+    <div id="messages" class="messages" aria-live="polite"></div>
+    <div id="typing" class="typing hidden">Stranger typing…</div>
+    <form id="sendForm" class="send">
+      <input id="msgInput" maxlength="500" autocomplete="off" placeholder="Message likho… (Enter = send)">
+      <button class="primary small" type="submit">Send</button>
+    </form>
+    <p class="fine">Text only. Photo/link/contact share kora jabe na. Max 500 characters.</p>
+  </section>
+  <footer>JU Stranger Adda is a student-made project, not an official Jahangirnagar University service. Be kind. 🌿</footer>
+</main>
+<dialog id="reportDialog">
+  <form method="dialog">
+    <h3>Report this stranger</h3>
+    <label>Reason
+      <select id="reportReason">
+        <option value="harassment">Harassment / uncomfortable</option>
+        <option value="sexual">Sexual talk</option>
+        <option value="spam">Spam</option>
+        <option value="scam">Scam / money</option>
+        <option value="hate">Hate speech</option>
+        <option value="other">Other</option>
+      </select>
+    </label>
+    <p class="fine">Chat snapshot moderation er jonno pathano hobe.</p>
+    <div class="row"><button value="cancel" class="ghost">Cancel</button><button id="sendReport" value="send" class="primary small">Send report</button></div>
+  </form>
+</dialog>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
