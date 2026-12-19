@@ -204,21 +204,7 @@ $('blockBtn').addEventListener('click', () => {
 $('reportBtn').addEventListener('click', () => $('reportDialog').showModal());
 $('sendReport').addEventListener('click', () => socket.emit('report', { reason: $('reportReason').value }));
 
-// Restore chat after a page refresh / mobile tab reload.
-try {
-  const saved = JSON.parse(sessionStorage.getItem('jusa_state') || 'null');
-  if (saved && saved.joined) {
-    if (saved.dept) $('dept').value = saved.dept;
-    if (saved.batch) $('batch').value = saved.batch;
-    if (saved.mood) setMood(saved.mood);
-    (saved.interests || []).forEach(i => selectedInterests.add(i));
-    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', selectedInterests.has(c.textContent)));
-    joined = true;
-    showChat('Reconnecting…', 'Restoring your chat');
-    (saved.msgs || []).forEach(m => addMsg(m.text, m.cls));
-    socket.emit('join_queue', profile());
-  }
-} catch (e) {}
+sessionStorage.removeItem('jusa_state');
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 let installPrompt = null;
