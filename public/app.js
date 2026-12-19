@@ -161,6 +161,13 @@ socket.on('partner_left', () => {
   showChat('Stranger left', 'Press Next to connect with someone new');
   addMsg('The stranger ended the chat.', 'system');
 });
+socket.on('verification_required', () => {
+  joined = false; matched = false;
+  sessionStorage.removeItem('jusa_state');
+  $('chat').classList.add('hidden'); $('landing').classList.remove('hidden');
+  updateStart();
+  alert('Please fill gender, hall, department and batch. If anything is wrong, your device will be banned.');
+});
 socket.on('banned', () => { addMsg('You are banned for breaking the rules.', 'system'); });
 
 $('sendForm').addEventListener('submit', e => {

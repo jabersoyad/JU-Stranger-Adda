@@ -136,6 +136,10 @@ io.on('connection', socket => {
 
   socket.on('join_queue', async payload => {
     const profile = cleanProfile(payload);
+    if (!profile.gender || !profile.hall || !profile.dept || !profile.batch) {
+      socket.emit('verification_required');
+      return;
+    }
     profile.ip = socketIp(socket);
     if (isBannedCached(clientHashOf(profile.clientId), ipHashOf(profile.ip))) {
       socket.emit('banned'); return;

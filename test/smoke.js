@@ -20,9 +20,9 @@ function once(socket, event, timeout = 4000) {
     const a = io(URL), b = io(URL);
     await Promise.all([once(a, 'connect'), once(b, 'connect')]);
     const ma = once(a, 'matched'), mb = once(b, 'matched');
-    a.emit('join_queue', { clientId: 'client-aaaa', dept: 'Economics', batch: '52', prefDept: true });
+    a.emit('join_queue', { clientId: 'client-aaaa', dept: 'Economics', batch: '52', gender: 'M', hall: 'Test Hall', prefDept: true });
     await wait(150);
-    b.emit('join_queue', { clientId: 'client-bbbb', dept: 'Economics', batch: '52' });
+    b.emit('join_queue', { clientId: 'client-bbbb', dept: 'Economics', batch: '52', gender: 'M', hall: 'Test Hall' });
     const [ra, rb] = await Promise.all([ma, mb]);
     console.log('matched:', ra.partner, rb.partner);
 
@@ -67,7 +67,7 @@ function once(socket, event, timeout = 4000) {
     const b2 = io(URL);
     await once(b2, 'connect');
     const bannedAgain = once(b2, 'banned');
-    b2.emit('join_queue', { clientId: 'client-bbbb', dept: 'Economics', batch: '52' });
+    b2.emit('join_queue', { clientId: 'client-bbbb', dept: 'Economics', batch: '52', gender: 'M', hall: 'Test Hall' });
     await bannedAgain;
     console.log('banned identity blocked on rejoin ok');
     b2.close();
