@@ -6,6 +6,12 @@
 <title>JU Alap — Jahangirnagar University anonymous chat</title>
 <meta name="description" content="Anonymous one-to-one text chat for Jahangirnagar University students. Text only, no signup, chats deleted when you leave.">
 <link rel="icon" href="/logo.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="/logo.png">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -32,6 +38,7 @@
     <label class="check"><input type="checkbox" id="prefBatch"> Prefer the same batch</label>
     <label class="check strong"><input type="checkbox" id="agree"> I am 18 or older and a Jahangirnagar University student. I agree to follow the rules below.</label>
     <button id="startBtn" class="primary" disabled>Start chatting →</button>
+    <button id="installBtn" class="ghost wide hidden">Install JU Alap app</button>
     <p class="fine">Self-declaration only — JU identity is not verified. Be careful with personal information.</p>
     <details class="rules">
       <summary>Safety rules</summary>
@@ -43,7 +50,7 @@
         <li>If you report someone, only that chat snapshot is kept for moderation. Normal chats are not saved.</li>
       </ul>
     </details>
-    <p class="sub">Mir Soyad k chaile bot e cha khauate paren ☕</p>
+    <p class="sub">Mir Soyad Jaber k bot e cha khauate paren ☕</p>
   </section>
   <section id="chat" class="card chat hidden">
     <div class="chathead">

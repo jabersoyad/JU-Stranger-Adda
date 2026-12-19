@@ -30,3 +30,18 @@ footer{text-align:center;color:#7ea4e6;font-size:13px;padding:18px}
 dialog{background:#071426;color:#eef4ff;border:1px solid #1450b4;border-radius:16px;max-width:92vw}
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 @media(max-width:560px){h1{font-size:26px}.card{padding:18px}.msg{max-width:88%}.chat{height:82vh}.logo{font-size:17px}.logo img{height:46px}}
+
+body{background:radial-gradient(900px 500px at 50% -10%,#0a2a5e 0%,#000 55%)}
+.top{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.82);backdrop-filter:blur(10px);border-bottom:1px solid #12315f}
+.card{border-radius:24px;background:linear-gradient(180deg,#081a33,#050f1f)}
+.primary{box-shadow:0 8px 24px rgba(47,123,255,.35)}
+.primary:active{transform:scale(.99)}
+.ghost.wide{width:100%;margin-top:10px;padding:13px}
+.chat{height:min(82dvh,760px)}
+.messages{scroll-behavior:smooth}
+.msg{box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.send{position:sticky;bottom:0;background:inherit;padding-bottom:env(safe-area-inset-bottom)}
+.send input{border-radius:999px;padding:14px 18px}
+.send .primary{border-radius:999px}
+.online{background:#071426;border:1px solid #1450b4;border-radius:999px;padding:6px 12px}
+@media(max-width:560px){.wrap{padding:10px}.top{padding:8px 4px 12px}.chat{height:86dvh}}
