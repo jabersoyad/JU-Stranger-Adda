@@ -2,7 +2,7 @@
 .wrap{max-width:760px;margin:0 auto;padding:16px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:8px 2px 16px}
 .logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;color:#fff}
-.logo img{height:58px;width:auto;background:#fff;border-radius:10px;padding:4px}
+.logo img{height:72px;width:auto;background:#fff;border-radius:10px;padding:4px}
 .online{color:#9fc2ff;font-size:14px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2f7bff;margin-right:6px}
 .card{background:#071426;border:1px solid #1450b4;border-radius:20px;padding:24px;box-shadow:0 12px 40px rgba(0,80,255,.25)}
 h1{font-size:32px;line-height:1.15;margin:4px 0 10px;color:#fff}.sub{color:#b9d2ff;font-size:17px}
