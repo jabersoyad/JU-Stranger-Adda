@@ -1,0 +1,190 @@
+// Permanent storage for reports and bans.
+//
+// - If DATABASE_URL is set (Neon Postgres in production), reports and bans
+//   are stored in Postgres and survive restarts/redeploys.
+// - If DATABASE_URL is absent, an in-memory store with the same interface is
+//   used, so local development and tests work with zero setup.
+//
+// Privacy: raw anonymous client IDs and raw IP addresses are NEVER stored.
+// Only HMAC-SHA256 hashes (keyed with BAN_HASH_SECRET) are persisted, which
+// is enough to recognise a banned user when they return, but cannot be
+// reversed into the original ID or IP.
+const crypto = require('crypto');
+
+function hashIdentity(secret, kind, value) {
+  if (!value) return null;
+  return crypto.createHmac('sha256', secret).update(`${kind}:${value}`).digest('hex');
+}
+
+function normalizeIp(ip) {
+  if (!ip) return '';
+  return String(ip).split(',')[0].trim().replace(/^::ffff:/, '');
+}
+
+// ---------------------------------------------------------------- memory ---
+function createMemoryStore() {
+  const reports = [];
+  const bans = []; // {id, at, clientHash, ipHash, reason, reportId}
+  return {
+    mode: 'memory',
+    async init() {},
+    async saveReport(report) {
+      reports.unshift(report);
+      if (reports.length > 500) reports.pop();
+      return report;
+    },
+    async listReports(limit = 200) { return reports.slice(0, limit); },
+    async getReport(id) { return reports.find(r => r.id === id) || null; },
+    async deleteReport(id) {
+      const i = reports.findIndex(r => r.id === id);
+      if (i !== -1) reports.splice(i, 1);
+      return i !== -1;
+    },
+    async setReportStatus(id, status) {
+      const r = reports.find(x => x.id === id);
+      if (!r) return false;
+      r.status = status;
+      return true;
+    },
+    async addBan(ban) {
+      const exists = bans.some(b =>
+        (ban.clientHash && b.clientHash === ban.clientHash) ||
+        (ban.ipHash && b.ipHash === ban.ipHash));
+      if (!exists) bans.unshift({ id: crypto.randomUUID(), at: new Date().toISOString(), ...ban });
+    },
+    async isBanned({ clientHash, ipHash }) {
+      return bans.some(b =>
+        (clientHash && b.clientHash === clientHash) ||
+        (ipHash && b.ipHash === ipHash));
+    },
+    async listBans() { return bans.slice(); },
+    async close() {}
+  };
+}
+
+// -------------------------------------------------------------- postgres ---
+const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS reports (
+  id UUID PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  reporter_hash TEXT,
+  reported_hash TEXT,
+  reported_ip_hash TEXT,
+  reporter_dept TEXT NOT NULL DEFAULT '',
+  reporter_batch TEXT NOT NULL DEFAULT '',
+  reported_dept TEXT NOT NULL DEFAULT '',
+  reported_batch TEXT NOT NULL DEFAULT '',
+  snapshot JSONB NOT NULL DEFAULT '[]'::jsonb
+);
+CREATE INDEX IF NOT EXISTS reports_created_at_idx ON reports (created_at DESC);
+CREATE TABLE IF NOT EXISTS bans (
+  id UUID PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  client_hash TEXT,
+  ip_hash TEXT,
+  reason TEXT NOT NULL DEFAULT '',
+  report_id UUID REFERENCES reports(id) ON DELETE SET NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS bans_client_hash_idx ON bans (client_hash) WHERE client_hash IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS bans_ip_hash_idx ON bans (ip_hash) WHERE ip_hash IS NOT NULL;
+`;
+
+function rowToReport(row) {
+  return {
+    id: row.id,
+    at: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+    reason: row.reason,
+    status: row.status || 'open',
+    reporterHash: row.reporter_hash,
+    reportedHash: row.reported_hash,
+    reportedIpHash: row.reported_ip_hash,
+    reporterProfile: { dept: row.reporter_dept || '', batch: row.reporter_batch || '' },
+    reportedProfile: { dept: row.reported_dept || '', batch: row.reported_batch || '' },
+    snapshot: Array.isArray(row.snapshot) ? row.snapshot : JSON.parse(row.snapshot || '[]')
+  };
+}
+
+function createPostgresStore(pool) {
+  return {
+    mode: 'postgres',
+    async init() { await pool.query(SCHEMA_SQL); },
+    async saveReport(r) {
+      await pool.query(
+        `INSERT INTO reports (id, created_at, reason, status, reporter_hash, reported_hash,
+           reported_ip_hash, reporter_dept, reporter_batch, reported_dept, reported_batch, snapshot)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        [r.id, r.at, r.reason, r.status || 'open', r.reporterHash, r.reportedHash, r.reportedIpHash,
+         r.reporterProfile?.dept || '', r.reporterProfile?.batch || '',
+         r.reportedProfile?.dept || '', r.reportedProfile?.batch || '',
+         JSON.stringify(r.snapshot || [])]);
+      return r;
+    },
+    async listReports(limit = 200) {
+      const { rows } = await pool.query(
+        'SELECT * FROM reports ORDER BY created_at DESC LIMIT $1', [limit]);
+      return rows.map(rowToReport);
+    },
+    async getReport(id) {
+      const { rows } = await pool.query('SELECT * FROM reports WHERE id = $1', [id]);
+      return rows.length ? rowToReport(rows[0]) : null;
+    },
+    async deleteReport(id) {
+      const res = await pool.query('DELETE FROM reports WHERE id = $1', [id]);
+      return res.rowCount > 0;
+    },
+    async setReportStatus(id, status) {
+      const res = await pool.query('UPDATE reports SET status = $2 WHERE id = $1', [id, status]);
+      return res.rowCount > 0;
+    },
+    async addBan(ban) {
+      // One row per identity; ignore if this client/IP is already banned.
+      await pool.query(
+        `INSERT INTO bans (id, client_hash, ip_hash, reason, report_id)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT DO NOTHING`,
+        [crypto.randomUUID(), ban.clientHash || null, ban.ipHash || null,
+         ban.reason || '', ban.reportId || null]);
+    },
+    async isBanned({ clientHash, ipHash }) {
+      if (!clientHash && !ipHash) return false;
+      const { rows } = await pool.query(
+        'SELECT 1 FROM bans WHERE ($1::text IS NOT NULL AND client_hash = $1) OR ($2::text IS NOT NULL AND ip_hash = $2) LIMIT 1',
+        [clientHash || null, ipHash || null]);
+      return rows.length > 0;
+    },
+    async listBans() {
+      const { rows } = await pool.query(
+        'SELECT id, created_at, client_hash, ip_hash, reason, report_id FROM bans ORDER BY created_at DESC LIMIT 500');
+      return rows.map(r => ({
+        id: r.id,
+        at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
+        clientHash: r.client_hash, ipHash: r.ip_hash,
+        reason: r.reason, reportId: r.report_id
+      }));
+    },
+    async close() { await pool.end(); }
+  };
+}
+
+// ---------------------------------------------------------------- factory --
+// poolFactory is injectable so tests can pass a mock pool.
+function createStore({ databaseUrl = process.env.DATABASE_URL || '', poolFactory } = {}) {
+  if (!databaseUrl) return createMemoryStore();
+  let pool;
+  if (poolFactory) {
+    pool = poolFactory(databaseUrl);
+  } else {
+    const { Pool } = require('pg');
+    const needsSsl = /sslmode=require/i.test(databaseUrl) || /\.neon\.tech/i.test(databaseUrl);
+    pool = new Pool({
+      connectionString: databaseUrl,
+      max: 5, // Neon free tier: keep the pool small
+      ssl: needsSsl ? { rejectUnauthorized: false } : undefined
+    });
+  }
+  return createPostgresStore(pool);
+}
+
+module.exports = { createStore, createMemoryStore, createPostgresStore, hashIdentity, normalizeIp, SCHEMA_SQL };

@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: ju-stranger-adda
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: BAN_HASH_SECRET
+        generateValue: true
+      # Paste your Neon Postgres connection string when Render prompts for it.
+      - key: DATABASE_URL
+        sync: false
