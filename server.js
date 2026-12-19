@@ -94,7 +94,9 @@ function tryMatch(socket) {
   if (idx === -1) idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other) && interestReady(socket, other));
   if (idx === -1) {
     if (!queue.includes(socket)) queue.push(socket);
-    socket.emit('waiting', { online: io.engine.clientsCount });
+    const moodCounts = { casual: 0, date: 0, deep: 0 };
+    queue.forEach(q => { const m = profiles.get(q.id)?.mood || 'casual'; moodCounts[m]++; });
+    socket.emit('waiting', { online: io.engine.clientsCount, moodCounts, yourMood: profiles.get(socket.id)?.mood || 'casual' });
     clearTimeout(socket.data.interestTimer);
     socket.data.interestTimer = setTimeout(() => { if (queue.includes(socket)) tryMatch(socket); }, 21000);
     return;

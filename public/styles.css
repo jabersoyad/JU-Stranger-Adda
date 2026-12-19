@@ -63,3 +63,6 @@ body.mood-deep .card{background:linear-gradient(180deg,#1b1238,#07051a);border-c
 .primary{background:var(--accent,#2f7bff)}
 .msg.me{background:var(--accent,#2f7bff)}
 .online{border-color:var(--accent,#1450b4)}
+
+.moodswitch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;margin-bottom:10px;border:1px solid var(--accent,#2f7bff);border-radius:16px;background:rgba(255,255,255,.04)}
+.moodswitch strong{width:100%}

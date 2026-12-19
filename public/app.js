@@ -81,10 +81,35 @@ socket.on('disconnect', () => {
   }
 });
 socket.on('online_count', n => { $('onlineCount').textContent = n; });
-socket.on('waiting', () => { if (!matched) showChat('Finding a stranger…', 'You will connect when someone is online'); });
+socket.on('waiting', ({ moodCounts = {}, yourMood } = {}) => {
+  if (matched) return;
+  showChat('Finding your ' + MOODS[selectedMood].title + ' stranger…', 'Waiting in ' + MOODS[selectedMood].label);
+  const others = Object.keys(MOODS).filter(m => m !== selectedMood);
+  const waitingOthers = others.reduce((n, m) => n + (moodCounts[m] || 0), 0);
+  const panel = $('moodSwitch');
+  if ((moodCounts[selectedMood] || 0) <= 1 && waitingOthers > 0) {
+    panel.innerHTML = '<strong>No one is waiting in ' + MOODS[selectedMood].label + ' right now.</strong><span>Shift to another mood?</span>';
+    others.forEach(m => {
+      const b = document.createElement('button');
+      b.className = 'ghost'; b.textContent = MOODS[m].label + ' (' + (moodCounts[m] || 0) + ' waiting)';
+      b.addEventListener('click', () => {
+        setMood(m); matched = false; panel.classList.add('hidden');
+        $('messages').innerHTML = '';
+        showChat('Finding your ' + MOODS[m].title + ' stranger…', MOODS[m].sub);
+        addMsg('Shifted to ' + MOODS[m].label + '. Matching…', 'system');
+        saveState(); socket.emit('join_queue', profile());
+      });
+      panel.appendChild(b);
+    });
+    panel.classList.remove('hidden');
+  } else {
+    panel.classList.add('hidden');
+  }
+});
 socket.on('partner_reconnecting', () => addMsg('Stranger disconnected. Waiting for them to reconnect…', 'system'));
 socket.on('partner_back', () => addMsg('Stranger reconnected.', 'system'));
 socket.on('matched', ({ partner, resumed, history }) => {
+  $('moodSwitch').classList.add('hidden');
   matched = true;
   const bits = ['JU student'];
   if (partner.dept) bits.push(partner.dept);
