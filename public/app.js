@@ -13,10 +13,19 @@ INTERESTS.forEach(name => {
   });
   $('interests')?.appendChild(b);
 });
-document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => {
-  selectedMood = b.dataset.mood;
-  document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x === b));
-}));
+const MOODS = {
+  casual: { label: '☕ Casual Talk', title: 'Casual Talk', sub: 'Light adda with a JU stranger', placeholder: 'Write a message…', intro: 'Casual Talk connected. Say hi, keep it light and kind.' },
+  date: { label: '💙 Date', title: 'Date', sub: 'Romantic mood, respect first', placeholder: 'Say something sweet…', intro: 'Date mood connected. Be respectful, no pressure, no personal information unless you want to share.' },
+  deep: { label: '🌙 Deep Talk', title: 'Deep Talk', sub: 'Slow, honest conversation', placeholder: 'Share what is on your mind…', intro: 'Deep Talk connected. Listen first, judge less.' }
+};
+function setMood(mood) {
+  selectedMood = MOODS[mood] ? mood : 'casual';
+  document.body.className = 'mood-' + selectedMood;
+  document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x.dataset.mood === selectedMood));
+  $('msgInput').placeholder = MOODS[selectedMood].placeholder;
+}
+document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
+setMood('casual');
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); });
 
 let clientId = localStorage.getItem('jusa_client_id');
@@ -49,7 +58,7 @@ function profile() {
 }
 
 $('startBtn').addEventListener('click', () => {
-  showChat('Finding a stranger…', 'You are in the queue, please wait');
+  showChat('Finding your ' + MOODS[selectedMood].title + ' stranger…', MOODS[selectedMood].sub);
   $('messages').innerHTML = '';
   addMsg('Matching… waiting for someone from JU.', 'system');
   joined = true; saveState();
@@ -80,13 +89,13 @@ socket.on('matched', ({ partner, resumed, history }) => {
   const bits = ['JU student'];
   if (partner.dept) bits.push(partner.dept);
   if (partner.batch) bits.push('Batch ' + partner.batch);
-  showChat('Connected! Start chatting', bits.join(' • '));
+  showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';
     history.forEach(m => addMsg(m.text, m.mine ? 'me' : 'them'));
     addMsg('Reconnected with the same stranger. Your chat is back.', 'system');
   } else {
-    addMsg('A JU stranger is connected. Say hi! Be careful with personal information.', 'system');
+    addMsg(MOODS[selectedMood].intro, 'system');
   }
   $('msgInput').focus();
 });
@@ -140,7 +149,7 @@ try {
   if (saved && saved.joined) {
     if (saved.dept) $('dept').value = saved.dept;
     if (saved.batch) $('batch').value = saved.batch;
-    if (saved.mood) { selectedMood = saved.mood; document.querySelectorAll('.mood').forEach(x => x.classList.toggle('selected', x.dataset.mood === selectedMood)); }
+    if (saved.mood) setMood(saved.mood);
     (saved.interests || []).forEach(i => selectedInterests.add(i));
     document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', selectedInterests.has(c.textContent)));
     joined = true;

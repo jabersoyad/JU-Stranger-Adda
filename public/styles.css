@@ -53,3 +53,13 @@ body{background:radial-gradient(900px 500px at 50% -10%,#0a2a5e 0%,#000 55%)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:8px 14px;border-radius:999px;border:1px solid #1d4b8f;background:#071426;color:#dceaff;cursor:pointer}
 .chip.selected{background:#2f7bff;color:#fff;border-color:#2f7bff}
+
+body.mood-casual{--accent:#2f7bff;--accent2:#0a2a5e}
+body.mood-date{--accent:#e84393;--accent2:#4a1030;background:radial-gradient(900px 500px at 50% -10%,#5e1038 0%,#000 55%)}
+body.mood-deep{--accent:#8b5cf6;--accent2:#2a165e;background:radial-gradient(900px 500px at 50% -10%,#2a165e 0%,#000 55%)}
+body.mood-date .card{background:linear-gradient(180deg,#2b0f22,#120510);border-color:#6d1f4d}
+body.mood-deep .card{background:linear-gradient(180deg,#1b1238,#07051a);border-color:#46307d}
+.mood.selected,.chip.selected{background:var(--accent,#2f7bff);border-color:var(--accent,#2f7bff)}
+.primary{background:var(--accent,#2f7bff)}
+.msg.me{background:var(--accent,#2f7bff)}
+.online{border-color:var(--accent,#1450b4)}

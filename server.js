@@ -78,13 +78,25 @@ function publicProfile(socket) {
   return { dept: p.dept || '', batch: p.batch || '', mood: p.mood || 'casual', interests: p.interests || [] };
 }
 
+function sharedInterest(a, b) {
+  return (profiles.get(a.id)?.interests || []).some(i => (profiles.get(b.id)?.interests || []).includes(i));
+}
+function interestReady(a, b) {
+  const pa = profiles.get(a.id), pb = profiles.get(b.id);
+  if (sharedInterest(a, b)) return true;
+  const wantsInterest = (pa?.interests || []).length || (pb?.interests || []).length;
+  if (!wantsInterest) return true;
+  // Interest first: wait up to 20 seconds for a shared interest, then allow any same-mood match.
+  return Date.now() - Math.min(pa?.joinedAt || 0, pb?.joinedAt || 0) > 20000;
+}
 function tryMatch(socket) {
-  let idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other) &&
-    (profiles.get(socket.id)?.interests || []).some(i => (profiles.get(other.id)?.interests || []).includes(i)));
-  if (idx === -1) idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other));
+  let idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other) && sharedInterest(socket, other));
+  if (idx === -1) idx = queue.findIndex(other => other.id !== socket.id && compatible(socket, other) && interestReady(socket, other));
   if (idx === -1) {
     if (!queue.includes(socket)) queue.push(socket);
     socket.emit('waiting', { online: io.engine.clientsCount });
+    clearTimeout(socket.data.interestTimer);
+    socket.data.interestTimer = setTimeout(() => { if (queue.includes(socket)) tryMatch(socket); }, 21000);
     return;
   }
   const other = queue.splice(idx, 1)[0];
@@ -140,6 +152,7 @@ io.on('connection', socket => {
         return;
       }
     }
+    profile.joinedAt = Date.now();
     profiles.set(socket.id, profile);
     endChat(socket);
     tryMatch(socket);
@@ -174,7 +187,7 @@ io.on('connection', socket => {
     if (partnerId) io.to(partnerId).emit('typing', !!isTyping);
   });
 
-  socket.on('next', () => { endChat(socket); if (profiles.has(socket.id)) tryMatch(socket); });
+  socket.on('next', () => { endChat(socket); const p = profiles.get(socket.id); if (p) { p.joinedAt = Date.now(); tryMatch(socket); } });
   socket.on('leave', () => endChat(socket));
 
   socket.on('block', () => {
