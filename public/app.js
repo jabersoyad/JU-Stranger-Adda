@@ -10,11 +10,18 @@ let matched = false, typingTimer = null, joined = false, firstConnect = true;
 
 $('agree').addEventListener('change', e => { $('startBtn').disabled = !e.target.checked; });
 
+function saveState() {
+  try {
+    const msgs = [...$('messages').children].map(d => ({ text: d.textContent, cls: d.className.replace('msg ', '') }));
+    sessionStorage.setItem('jusa_state', JSON.stringify({ joined, dept: $('dept').value, batch: $('batch').value, msgs: msgs.slice(-50) }));
+  } catch (e) {}
+}
 function addMsg(text, cls) {
   const div = document.createElement('div');
   div.className = 'msg ' + cls; div.textContent = text;
   $('messages').appendChild(div);
   $('messages').scrollTop = $('messages').scrollHeight;
+  saveState();
 }
 function showChat(status, sub) {
   $('landing').classList.add('hidden'); $('chat').classList.remove('hidden');
@@ -28,7 +35,7 @@ $('startBtn').addEventListener('click', () => {
   showChat('Finding a stranger…', 'You are in the queue, please wait');
   $('messages').innerHTML = '';
   addMsg('Matching… waiting for someone from JU.', 'system');
-  joined = true;
+  joined = true; saveState();
   socket.emit('join_queue', profile());
 });
 
@@ -49,13 +56,21 @@ socket.on('disconnect', () => {
 });
 socket.on('online_count', n => { $('onlineCount').textContent = n; });
 socket.on('waiting', () => { if (!matched) showChat('Finding a stranger…', 'You will connect when someone is online'); });
-socket.on('matched', ({ partner }) => {
+socket.on('partner_reconnecting', () => addMsg('Stranger disconnected. Waiting for them to reconnect…', 'system'));
+socket.on('partner_back', () => addMsg('Stranger reconnected.', 'system'));
+socket.on('matched', ({ partner, resumed, history }) => {
   matched = true;
   const bits = ['JU student'];
   if (partner.dept) bits.push(partner.dept);
   if (partner.batch) bits.push('Batch ' + partner.batch);
   showChat('Connected! Start chatting', bits.join(' • '));
-  addMsg('A JU stranger is connected. Say hi! Be careful with personal information.', 'system');
+  if (resumed && history) {
+    $('messages').innerHTML = '';
+    history.forEach(m => addMsg(m.text, m.mine ? 'me' : 'them'));
+    addMsg('Reconnected with the same stranger. Your chat is back.', 'system');
+  } else {
+    addMsg('A JU stranger is connected. Say hi! Be careful with personal information.', 'system');
+  }
   $('msgInput').focus();
 });
 socket.on('message', ({ text }) => { $('typing').classList.add('hidden'); addMsg(text, 'them'); });
@@ -89,7 +104,7 @@ $('nextBtn').addEventListener('click', () => {
   socket.emit('next');
 });
 function goBack() {
-  matched = false; joined = false; socket.emit('leave');
+  matched = false; joined = false; sessionStorage.removeItem('jusa_state'); socket.emit('leave');
   $('chat').classList.add('hidden'); $('landing').classList.remove('hidden');
 }
 $('leaveBtn').addEventListener('click', goBack);
@@ -101,3 +116,16 @@ $('blockBtn').addEventListener('click', () => {
 });
 $('reportBtn').addEventListener('click', () => $('reportDialog').showModal());
 $('sendReport').addEventListener('click', () => socket.emit('report', { reason: $('reportReason').value }));
+
+// Restore chat after a page refresh / mobile tab reload.
+try {
+  const saved = JSON.parse(sessionStorage.getItem('jusa_state') || 'null');
+  if (saved && saved.joined) {
+    if (saved.dept) $('dept').value = saved.dept;
+    if (saved.batch) $('batch').value = saved.batch;
+    joined = true;
+    showChat('Reconnecting…', 'Restoring your chat');
+    (saved.msgs || []).forEach(m => addMsg(m.text, m.cls));
+    socket.emit('join_queue', profile());
+  }
+} catch (e) {}

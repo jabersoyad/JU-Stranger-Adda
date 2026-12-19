@@ -39,7 +39,9 @@ const partners = new Map();       // socketId -> socketId
 const profiles = new Map();       // socketId -> {clientId, ip, dept, batch, prefDept, prefBatch}
 const histories = new Map();      // roomKey -> last messages (memory only, for report snapshot)
 const blockedPairs = new Set();   // "clientA|clientB" sorted (session-level block)
-let banCache = [];                // loaded at startup, refreshed on new ban (saves DB compute)
+let banCache = [];
+const disconnected = new Map(); // clientId -> {socketId, timer} grace period for reconnect
+const GRACE_MS = 120000;                // loaded at startup, refreshed on new ban (saves DB compute)
 async function refreshBanCache() { try { banCache = await store.listBans(); } catch (e) { console.error('ban cache failed:', e.message); } }
 function isBannedCached(clientHash, ipHash) {
   return banCache.some(b => (clientHash && b.clientHash === clientHash) || (ipHash && b.ipHash === ipHash));
@@ -114,6 +116,22 @@ io.on('connection', socket => {
     if (isBannedCached(clientHashOf(profile.clientId), ipHashOf(profile.ip))) {
       socket.emit('banned'); return;
     }
+    const grace = disconnected.get(profile.clientId);
+    if (grace) {
+      clearTimeout(grace.timer); disconnected.delete(profile.clientId);
+      const oldId = grace.socketId, partnerId = partners.get(oldId);
+      profiles.delete(oldId); profiles.set(socket.id, profile);
+      const qi = queue.findIndex(q => q.id === oldId); if (qi !== -1) queue.splice(qi, 1);
+      if (partnerId && profiles.has(partnerId)) {
+        partners.delete(oldId); partners.set(socket.id, partnerId); partners.set(partnerId, socket.id);
+        const hist = histories.get(roomKey(oldId, partnerId)) || [];
+        histories.delete(roomKey(oldId, partnerId)); histories.set(roomKey(socket.id, partnerId), hist);
+        socket.emit('matched', { partner: publicProfile(io.sockets.sockets.get(partnerId) || { id: partnerId }),
+          resumed: true, history: hist.map(m => ({ mine: m.from === profile.clientId, text: m.text })) });
+        io.to(partnerId).emit('partner_back');
+        return;
+      }
+    }
     profiles.set(socket.id, profile);
     endChat(socket);
     tryMatch(socket);
@@ -136,7 +154,7 @@ io.on('connection', socket => {
     }
     socket.data.msgTimes.push(now); socket.data.lastMsg = now;
     const hist = histories.get(roomKey(socket.id, partnerId)) || [];
-    hist.push({ from: socket.id, text, at: new Date().toISOString() });
+    hist.push({ from: profiles.get(socket.id)?.clientId || socket.id, text, at: new Date().toISOString() });
     if (hist.length > 50) hist.shift();
     histories.set(roomKey(socket.id, partnerId), hist);
     io.to(partnerId).emit('message', { text });
@@ -177,9 +195,9 @@ io.on('connection', socket => {
         reportedIpHash: them ? ipHashOf(them.ip) : null,
         reporterProfile: me ? { dept: me.dept, batch: me.batch } : {},
         reportedProfile: them ? { dept: them.dept, batch: them.batch } : {},
-        snapshot: partnerId ? (histories.get(roomKey(socket.id, partnerId)) || []).map(m => ({ who: m.from === socket.id ? 'reporter' : 'reported', text: m.text, at: m.at })) : []
+        snapshot: partnerId ? (histories.get(roomKey(socket.id, partnerId)) || []).map(m => ({ who: m.from === me?.clientId ? 'reporter' : 'reported', text: m.text, at: m.at })) : []
       });
-      socket.emit('system', 'Report received. Dhonnobad. Chaile Next chap dao.');
+      socket.emit('system', 'Report received. Thank you. You can press Next.');
     } catch (e) {
       console.error('save report failed:', e.message);
       socket.emit('system', 'Report failed, please try again.');
@@ -187,8 +205,22 @@ io.on('connection', socket => {
   });
 
   socket.on('disconnect', () => {
-    endChat(socket);
-    profiles.delete(socket.id);
+    const profile = profiles.get(socket.id);
+    const partnerId = partners.get(socket.id);
+    const qi = queue.indexOf(socket); if (qi !== -1) queue.splice(qi, 1);
+    if (profile && partnerId) {
+      io.to(partnerId).emit('partner_reconnecting');
+      const timer = setTimeout(() => {
+        disconnected.delete(profile.clientId);
+        partners.delete(socket.id); partners.delete(partnerId);
+        histories.delete(roomKey(socket.id, partnerId));
+        profiles.delete(socket.id);
+        io.to(partnerId).emit('partner_left');
+      }, GRACE_MS);
+      disconnected.set(profile.clientId, { socketId: socket.id, timer });
+    } else {
+      profiles.delete(socket.id);
+    }
     io.emit('online_count', io.engine.clientsCount);
   });
 });
@@ -244,6 +276,8 @@ app.post('/api/admin/ban', requireAdmin, wrap(async (req, res) => {
   res.json({ ok: true, banned: await store.listBans() });
 }));
 
+process.on('uncaughtException', e => { console.error('fatal, restarting:', e); process.exit(1); });
+process.on('unhandledRejection', e => { console.error('fatal, restarting:', e); process.exit(1); });
 store.init().then(refreshBanCache)
   .then(() => {
     console.log(store.mode === 'postgres'
