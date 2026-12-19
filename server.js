@@ -178,6 +178,7 @@ io.on('connection', socket => {
         return;
       }
     }
+    if (partners.has(socket.id) && profiles.get(socket.id)?.clientId === profile.clientId) return;
     profile.joinedAt = Date.now();
     profiles.set(socket.id, profile);
     endChat(socket);
@@ -281,6 +282,7 @@ io.on('connection', socket => {
     if (profile && partnerId) {
       io.to(partnerId).emit('partner_reconnecting');
       const timer = setTimeout(() => {
+        if (partners.get(socket.id) !== partnerId) return;
         disconnected.delete(profile.clientId);
         partners.delete(socket.id); partners.delete(partnerId);
         histories.delete(roomKey(socket.id, partnerId));
