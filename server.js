@@ -147,8 +147,9 @@ const BLOCKED_PATTERNS = [
 ];
 function containsLink(text) { return BLOCKED_PATTERNS.some(rx => rx.test(text)); }
 
+function emitQueue(){const c={casual:0,date:0,deep:0};queue.forEach(q=>{const m=profiles.get(q.id)?.mood||'casual';c[m]++;});io.emit('queue_counts',c);}
 io.on('connection', socket => {
-  io.emit('online_count', io.engine.clientsCount);
+  io.emit('online_count', io.engine.clientsCount); emitQueue();
   socket.data.msgTimes = [];
 
   socket.on('join_queue', async payload => {
@@ -290,7 +291,7 @@ io.on('connection', socket => {
     } else {
       profiles.delete(socket.id);
     }
-    io.emit('online_count', io.engine.clientsCount);
+    io.emit('online_count', io.engine.clientsCount); emitQueue();
   });
 });
 
@@ -328,6 +329,32 @@ app.get('/api/admin/bans', requireAdmin, wrap(async (req, res) => {
 }));
 app.delete('/api/admin/bans/:id', requireAdmin, wrap(async (req, res) => {
   const ok = await store.deleteBan(req.params.id); await refreshBanCache(); res.json({ ok });
+}));
+app.get('/api/admin/chats', requireAdmin, wrap(async (req, res) => {
+  const seen = new Set(); const chats = [];
+  for (const [a, b] of partners.entries()) {
+    const key = roomKey(a, b); if (seen.has(key)) continue; seen.add(key);
+    const pa = profiles.get(a) || {}, pb = profiles.get(b) || {};
+    const pub = p => ({ gender: p.gender || '?', hall: p.hall || '?', dept: p.dept || '?', batch: p.batch || '?', mood: p.mood || 'casual' });
+    chats.push({ a: { socketId: a, ...pub(pa) }, b: { socketId: b, ...pub(pb) },
+      messages: (histories.get(key) || []).map(m => ({ who: m.from === pa.clientId ? 'A' : 'B', text: m.text, at: m.at })) });
+  }
+  res.json({ chats });
+}));
+app.get('/api/admin/images', requireAdmin, wrap(async (req, res) => {
+  res.json({ images: await store.listImages(100) });
+}));
+app.delete('/api/admin/images/:id', requireAdmin, wrap(async (req, res) => {
+  res.json({ ok: await store.deleteImage(req.params.id) });
+}));
+app.post('/api/admin/ban-image-sender', requireAdmin, wrap(async (req, res) => {
+  const img = (await store.listImages(500)).find(i => i.id === req.body?.imageId);
+  if (!img) return res.status(404).json({ error: 'not found' });
+  await store.addBan({ clientHash: img.senderHash, ipHash: img.senderIpHash, reason: 'image abuse / crime prevention' });
+  await refreshBanCache();
+  io.sockets.sockets.forEach(sk => { const pr = profiles.get(sk.id);
+    if (pr && (clientHashOf(pr.clientId) === img.senderHash || ipHashOf(pr.ip) === img.senderIpHash)) sk.emit('banned'); });
+  res.json({ ok: true });
 }));
 app.get('/api/admin/reports', requireAdmin, wrap(async (req, res) => {
   res.json({ reports: await store.listReports(), banned: await store.listBans(), storage: store.mode });
