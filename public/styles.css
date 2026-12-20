@@ -475,3 +475,8 @@ body.mood-casual .card,body.mood-date .card,body.mood-deep .card{border-color:co
 @media(max-width:560px){.tabs{top:65px}.tab{flex:none}.facts{grid-template-columns:1fr}.bangrid{grid-template-columns:1fr}.keyrow{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){.bancard,.toast,.modalbox,.panel>div,.hello-emoji{animation:none!important}}
 .bangrid>.hello{grid-column:1/-1}
+
+.mood.spicy{background:#7f1d1d;border-color:#ef4444;color:#fff}
+.mood.spicy.selected{background:#dc2626;box-shadow:0 0 18px rgba(239,68,68,.7)}
+body.mood-spicy{background:#1a0505}
+body.mood-spicy .card{border-color:#7f1d1d}

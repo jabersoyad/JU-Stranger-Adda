@@ -16,7 +16,8 @@ INTERESTS.forEach(name => {
 const MOODS = {
   casual: { label: '☕ Casual Talk', title: 'Casual Talk', sub: 'Light adda with a JU stranger', placeholder: 'Write a message…', intro: 'Casual Talk connected. Say hi, keep it light and kind.' },
   date: { label: '💙 Date', title: 'Date', sub: 'Romantic mood, respect first', placeholder: 'Say something sweet…', intro: 'Date mood connected. Be respectful, no pressure, no personal information unless you want to share.' },
-  deep: { label: '🌙 Deep Talk', title: 'Deep Talk', sub: 'Slow, honest conversation', placeholder: 'Share what is on your mind…', intro: 'Deep Talk connected. Listen first, judge less.' }
+  deep: { label: '🌙 Deep Talk', title: 'Deep Talk', sub: 'Slow, honest conversation', placeholder: 'Share what is on your mind…', intro: 'Deep Talk connected. Listen first, judge less.' },
+  spicy: { label: '🔥 Spicy Talk 18+', title: 'Spicy Talk', sub: '18+ flirty talk, no explicit content', placeholder: 'Say something flirty…', intro: '🔥 Spicy Talk 18+ connected. Flirty talk only. No explicit or NSFW content, no pressure. Report anyone who crosses the line.' }
 };
 function updateStart() {
   const filled = $('gender').value && $('hall').value.trim() && $('dept').value && /^\d{2}$/.test($('batch').value.trim());
@@ -151,7 +152,7 @@ socket.on('matched', ({ partner, resumed, reunited, history }) => {
   if (partner.mood) setMood(partner.mood);
   const bits = [MOODS[selectedMood].label];
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
-  if (partner.gender) bits.push('⭐ '+(partner.gender==='F'?'Female':partner.gender==='M'?'Male':partner.gender)+' · '+(partner.hall||'')+' · '+(partner.dept||'')+' · Batch '+(partner.batch||''));
+  if (partner.gender) bits.push((selectedMood==='spicy'?'🔥 ':'⭐ ')+(partner.gender==='F'?'Female':partner.gender==='M'?'Male':partner.gender)+' · '+(partner.hall||'')+' · '+(partner.dept||'')+' · Batch '+(partner.batch||''));
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';

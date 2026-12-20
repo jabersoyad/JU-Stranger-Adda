@@ -67,7 +67,7 @@ function cleanProfile(p = {}) {
   const dept = DEPARTMENTS.includes(p.dept) ? p.dept : '';
   const batch = /^\d{2}$/.test(String(p.batch || '')) ? String(p.batch) : '';
   const clientId = /^[a-zA-Z0-9-]{8,64}$/.test(String(p.clientId || '')) ? String(p.clientId) : crypto.randomUUID();
-  const mood = ['casual','date','deep'].includes(p.mood) ? p.mood : 'casual';
+  const mood = ['casual','date','deep','spicy'].includes(p.mood) ? p.mood : 'casual';
   const allowed = ['Music','Football','Movies','Books','Travel','Food','Photography','Politics','Tech','Art','Nature','Adda'];
   const interests = Array.isArray(p.interests) ? [...new Set(p.interests.filter(i => allowed.includes(i)))].slice(0, 5) : [];
   const gender = ['M','F'].includes(p.gender) ? p.gender : '';
@@ -116,7 +116,7 @@ function compatible(a, b) {
 
 function publicProfile(socket) {
   const p = profiles.get(socket.id) || {};
-  return { mood: p.mood || 'casual', interests: p.interests || [] };
+  return { mood: p.mood || 'casual', interests: p.interests || [], ...(p.mood==='spicy' ? { gender: p.gender || '' } : {}) };
 }
 
 function sharedInterest(a, b) {
@@ -166,7 +166,7 @@ function tryMatch(socket) {
   if (idx === -1) idx = queue.findIndex(other => other.id !== socket.id && !isHeld(other) && compatible(socket, other) && interestReady(socket, other));
   if (idx === -1) {
     if (!queue.includes(socket)) queue.push(socket);
-    const moodCounts = { casual: 0, date: 0, deep: 0 };
+    const moodCounts = { casual: 0, date: 0, deep: 0, spicy: 0 };
     queue.forEach(q => { const m = profiles.get(q.id)?.mood || 'casual'; moodCounts[m]++; });
     socket.emit('waiting', { online: io.engine.clientsCount, moodCounts, yourMood: profiles.get(socket.id)?.mood || 'casual' });
     clearTimeout(socket.data.interestTimer);
@@ -228,7 +228,7 @@ const BLOCKED_PATTERNS = [
 ];
 function containsLink(text) { return BLOCKED_PATTERNS.some(rx => rx.test(text)); }
 
-function emitQueue(){const c={casual:0,date:0,deep:0};queue.forEach(q=>{const m=profiles.get(q.id)?.mood||'casual';c[m]++;});io.emit('queue_counts',c);}
+function emitQueue(){const c={casual:0,date:0,deep:0,spicy:0};queue.forEach(q=>{const m=profiles.get(q.id)?.mood||'casual';c[m]++;});io.emit('queue_counts',c);}
 io.on('connection', socket => {
   io.emit('online_count', io.engine.clientsCount); emitQueue();
   socket.data.msgTimes = [];
