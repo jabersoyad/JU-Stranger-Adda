@@ -1,4 +1,14 @@
-const showOnly=id=>{if(typeof currentView!=='undefined'&&id!==currentView){currentView=null;clearInterval(pollTimer);}['live','images','chats','bans','out'].forEach(x=>{const el=$(x);if(el)el.style.display=x===id?'':'none';});};
+const showOnly=id=>{if(typeof currentView!=='undefined'&&id!==currentView){currentView=null;clearInterval(pollTimer);}['empty','live','images','chats','bans','out'].forEach(x=>{const el=$(x);if(el)el.style.display=x===id?'':'none';});
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===id));};
+// Toasts and a soft confirm dialog instead of the browser's alert boxes.
+function toast(msg,kind){const t=document.createElement('div');t.className='toast'+(kind?' '+kind:'');t.textContent=msg;$('toasts').appendChild(t);
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);},2600);}
+function ask(title,text,okLabel,danger=true){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';
+  ov.innerHTML='<div class="modalbox"><h3></h3><p class="fine"></p><div class="modalbtns"><button class="ghost">Cancel</button><button class="primary small"></button></div></div>';
+  ov.querySelector('h3').textContent=title;ov.querySelector('p').textContent=text||'';const [no,yes]=ov.querySelectorAll('button');yes.textContent=okLabel||'Confirm';if(danger)yes.classList.add('dangerbtn');
+  const done=v=>{ov.classList.add('out');setTimeout(()=>ov.remove(),200);document.removeEventListener('keydown',key);res(v);};
+  const key=e=>{if(e.key==='Escape')done(false);if(e.key==='Enter')done(true);};document.addEventListener('keydown',key);
+  no.onclick=()=>done(false);yes.onclick=()=>done(true);ov.onclick=e=>{if(e.target===ov)done(false);};document.body.appendChild(ov);yes.focus();});}
 const genderName=g=>g==='F'?'Female':g==='M'?'Male':(g||'?');
 const $=id=>document.getElementById(id);
 // Whole chat as bubbles: `mine` side on the right, images shown inline, time on each message.
@@ -15,7 +25,8 @@ function chatView(msgs,mine,names){const box=document.createElement('div');box.c
   return box;}
 const savedToken=localStorage.getItem('juAlapAdminToken');if(savedToken)$('token').value=savedToken;
 $('token').addEventListener('change',()=>localStorage.setItem('juAlapAdminToken',$('token').value));
-$('forget').onclick=()=>{localStorage.removeItem('juAlapAdminToken');$('token').value='';};
+$('forget').onclick=()=>{localStorage.removeItem('juAlapAdminToken');$('token').value='';toast('Token forgotten on this device');};
+$('token').addEventListener('keydown',e=>{if(e.key==='Enter'){localStorage.setItem('juAlapAdminToken',$('token').value);$('loadLive').click();}});
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{'x-admin-token':$('token').value,'content-type':'application/json'}});if(!r.ok)throw new Error(r.status);return r.json();}
 $('load').onclick=async()=>{showOnly('out');try{const d=await api('/api/admin/reports');$('out').innerHTML='';
  if(!d.reports.length)$('out').textContent='No reports.';
@@ -25,7 +36,7 @@ $('load').onclick=async()=>{showOnly('out');try{const d=await api('/api/admin/re
   if(rep.reportedProfile.mood)div.classList.add('mood-'+rep.reportedProfile.mood);
   div.appendChild(chatView(rep.snapshot,'reporter',{reporter:'Reporter',reported:'Reported user'}));
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban reported user';
-  ban.onclick=async()=>{await api('/api/admin/ban',{method:'POST',body:JSON.stringify({reportId:rep.id,reason:rep.reason})});ban.textContent='Banned';};
+  ban.onclick=async()=>{await api('/api/admin/ban',{method:'POST',body:JSON.stringify({reportId:rep.id,reason:rep.reason})});ban.textContent='Banned';ban.disabled=true;toast('Reported user banned 🔨','bad');};
   const sel=document.createElement('select');
   ['open','reviewed','resolved'].forEach(st=>{const o=document.createElement('option');o.value=st;o.textContent=st;if(st===(rep.status||'open'))o.selected=true;sel.appendChild(o);});
   sel.onchange=async()=>{await api('/api/admin/reports/'+rep.id+'/status',{method:'PATCH',body:JSON.stringify({status:sel.value})});};
@@ -68,7 +79,7 @@ async function renderLive(){try{const d=await api('/api/admin/live');clockOffset
     tr.append(st,on,ins,md,...tds.map(t=>el('td',null,t)));
     if(u.interests&&u.interests.length)tr.title='Interests: '+u.interests.join(', ');
     const act=el('td');const ban=el('button','ghost danger','Ban');
-    ban.onclick=async()=>{if(!confirm('Ban this device?'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:u.socketId,reason:'false information / admin ban'})});ban.textContent='Banned';ban.disabled=true;};
+    ban.onclick=async()=>{if(!await ask('Ban this device?','They are kicked now and blocked from coming back.','Ban'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:u.socketId,reason:'false information / admin ban'})});ban.textContent='Banned';ban.disabled=true;toast('User banned 🔨','bad');};
     act.appendChild(ban);tr.appendChild(act);tb.appendChild(tr);});
   tbl.appendChild(tb);wrap.appendChild(tbl);box.appendChild(wrap);
 }catch(e){$('live').textContent='Failed: wrong token or server error.';clearInterval(pollTimer);}}
@@ -76,22 +87,22 @@ $('loadLive').onclick=()=>{showOnly('live');startPolling('live',renderLive,3000)
 
 $('loadImages').onclick=async()=>{showOnly('images');try{const d=await api('/api/admin/images');$('images').innerHTML='';
  const head=document.createElement('h3');head.textContent='All sent images: '+d.images.length;$('images').appendChild(head);
- for(const im of d.images){const box=document.createElement('div');box.style.cssText='border:1px solid #24513a;border-radius:12px;padding:10px;margin:10px 0';
-  const img=document.createElement('img');img.style.cssText='max-width:100%;max-height:300px;border-radius:10px;display:block;cursor:pointer';img.title='Click to view sender';
+ for(const im of d.images){const box=document.createElement('div');box.className='chatbox imgcard';
+  const img=document.createElement('img');img.className='imgthumb';img.title='Click to view sender';
   const r=await fetch('/api/image/'+im.id); if(r.ok){img.src=URL.createObjectURL(await r.blob());}
   const meta=document.createElement('p');meta.className='fine';meta.textContent=genderName(im.gender)+' · '+(im.hall||'?')+' · '+(im.dept||'?')+' · Batch '+(im.batch||'?')+' · '+(im.mood||'')+' · '+new Date(im.at).toLocaleString();
   const del=document.createElement('button');del.className='ghost';del.textContent='Delete image';
   del.onclick=async()=>{await api('/api/admin/images/'+im.id,{method:'DELETE'});box.remove();};
   const ban=document.createElement('button');ban.className='ghost danger';ban.textContent='Ban sender';
-  ban.onclick=async()=>{if(!confirm('Ban this sender?'))return;await api('/api/admin/ban-image-sender',{method:'POST',body:JSON.stringify({imageId:im.id})});ban.textContent='Banned';ban.disabled=true;};
+  ban.onclick=async()=>{if(!await ask('Ban this sender?','The image sender is blocked from the site.','Ban'))return;await api('/api/admin/ban-image-sender',{method:'POST',body:JSON.stringify({imageId:im.id})});ban.textContent='Banned';ban.disabled=true;toast('User banned 🔨','bad');};
   img.onclick=()=>{const ov=document.createElement('div');
-   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;overflow:auto;padding:20px;color:#fff';
-   ov.innerHTML='<button style="float:right;font-size:20px">✕ Close</button><h2>Image sender</h2>';
-   const big=document.createElement('img');big.src=img.src;big.style.cssText='max-width:100%;border-radius:12px;display:block';
+   ov.className='viewer';
+   ov.innerHTML='<button class="ghost closebtn">✕ Close</button><h2>Image sender</h2>';
+   const big=document.createElement('img');big.src=img.src;big.className='bigimg';
    const info=document.createElement('div');
    info.innerHTML='<p><b>'+genderName(im.gender)+'</b></p><p>Hall: '+(im.hall||'?')+'</p><p>Department: '+(im.dept||'?')+'</p><p>Batch: '+(im.batch||'?')+'</p><p>Mood: '+(im.mood||'')+'</p><p>Sent: '+new Date(im.at).toLocaleString()+'</p>';
    ov.append(big,info);ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);};
-  const view=document.createElement('button');view.className='primary';view.textContent='View sender';view.onclick=()=>img.click();box.append(img,meta,view,del,ban);$('images').appendChild(box);}
+  const view=document.createElement('button');view.className='primary small';view.textContent='View sender';view.onclick=()=>img.click();box.append(img,meta,view,del,ban);$('images').appendChild(box);}
 }catch(e){$('images').textContent='Failed: wrong token or server error.';}};
 
 async function renderChats(){try{const d=await api('/api/admin/chats');clockOffset=d.now-Date.now();
@@ -104,20 +115,46 @@ async function renderChats(){try{const d=await api('/api/admin/chats');clockOffs
   box.classList.add('mood-'+(c.a.mood||'casual'));box.appendChild(chatView(c.messages,'A',{A:'A',B:'B'}));
   [['Ban A',c.a.socketId],['Ban B',c.b.socketId]].forEach(([label,sid])=>{
     const ban=document.createElement('button');ban.className='ghost danger';ban.textContent=label;
-    ban.onclick=async()=>{if(!confirm('Ban this user?'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:sid,reason:'wrong information / admin ban'})});ban.textContent='Banned';ban.disabled=true;};
+    ban.onclick=async()=>{if(!await ask('Ban this user?','They are kicked from the chat and blocked.','Ban'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:sid,reason:'wrong information / admin ban'})});ban.textContent='Banned';ban.disabled=true;toast('User banned 🔨','bad');};
     box.appendChild(ban);});
   $('chats').appendChild(box);});
 }catch(e){$('chats').textContent='Failed: wrong token or server error.';clearInterval(pollTimer);}}
 $('loadChats').onclick=()=>{showOnly('chats');startPolling('chats',renderChats,4000);};
 
-$('loadBans').onclick=async()=>{showOnly('bans');try{const d=await api('/api/admin/bans');$('bans').innerHTML='';
- const head=document.createElement('h3');head.textContent='Banned users: '+d.bans.length;$('bans').appendChild(head);
- d.bans.forEach(b=>{const p=document.createElement('p');p.className='fine';
-  p.textContent=new Date(b.at).toLocaleString()+' — '+(b.reason||'banned')+' ';
-  const un=document.createElement('button');un.className='ghost';un.textContent='Unban';
-  un.onclick=async()=>{if(!confirm('Unban this user?'))return;await api('/api/admin/bans/'+b.id,{method:'DELETE'});p.remove();};
-  p.appendChild(un);$('bans').appendChild(p);});
-}catch(e){$('bans').textContent='Failed: wrong token or server error.';}};
+// ---------- ban list: who, from where, and one click to unban ----------
+const ago=t=>{if(!t)return '';const s=Math.max(0,(Date.now()-new Date(t))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago';};
+const SOURCE={live:'🟢 Live user',report:'🚩 From report',image:'🖼️ Image sender',admin:'🛠️ Admin'};
+function copyBtn(text){const b=el('button','copy','Copy');b.title='Copy IP';b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='Copied ✓';b.classList.add('ok');toast('IP copied: '+text);setTimeout(()=>{b.textContent='Copy';b.classList.remove('ok');},1400);}catch(e){toast('Copy failed','bad');}};return b;}
+function banCard(b,i){const p=b.profile||{};const card=el('article','bancard');card.style.animationDelay=Math.min(i,12)*40+'ms';
+  card.dataset.search=[b.ip,b.lastIp,b.reason,p.hall,p.dept,p.batch,genderName(p.gender),b.device].join(' ').toLowerCase();
+  const head=el('div','banhead');const av=el('div','avatar',p.gender==='F'?'👩':p.gender==='M'?'👨':'👤');
+  const who=el('div','banwho');who.append(el('strong',null,p.dept?(p.dept+(p.batch?' · Batch '+p.batch:'')):'Unknown user'),el('span','fine',(p.hall?p.hall+' · ':'')+'Banned '+ago(b.at)));
+  head.append(av,who,el('span','badge reason',b.reason||'banned'));card.appendChild(head);
+  const ipBox=el('div','ipbox'+(b.ip?'':' none'));ipBox.appendChild(el('span','iplabel','IP address'));
+  if(b.ip){ipBox.append(el('code','ip',b.ip),copyBtn(b.ip));}else ipBox.appendChild(el('span','fine','Not captured yet. It fills in if they try to come back.'));
+  card.appendChild(ipBox);
+  const grid=el('dl','facts');const add=(k,v)=>{if(v==null||v==='')return;const d=el('div');d.append(el('dt',null,k),el('dd',null,v));grid.appendChild(d);};
+  add('Gender',p.gender?genderName(p.gender):'');add('Hall',p.hall);add('Mood',p.mood?(MOOD[p.mood]||p.mood):'');
+  add('Banned on',new Date(b.at).toLocaleString());add('Source',SOURCE[b.source]||'');add('Device ID',b.device?'#'+b.device:'');
+  if(b.lastIp&&b.lastIp!==b.ip)add('Latest IP',b.lastIp);
+  add('Tried to return',b.attempts?b.attempts+(b.attempts===1?' time':' times')+(b.lastSeenAt?' · last '+ago(b.lastSeenAt):''):'Not yet');
+  card.appendChild(grid);
+  const foot=el('div','banfoot');const un=el('button','primary small unban','Unban');
+  un.onclick=async()=>{if(!await ask('Unban this user?',(b.ip?'IP '+b.ip+' ':'This user ')+'can use JU Alap again.','Unban',false))return;
+    un.disabled=true;try{await api('/api/admin/bans/'+b.id,{method:'DELETE'});card.classList.add('leaving');setTimeout(renderBans,350);toast('Unbanned ✨','good');}catch(e){un.disabled=false;toast('Unban failed','bad');}};
+  foot.appendChild(un);card.appendChild(foot);return card;}
+function updateBanCount(){const n=document.querySelectorAll('.bancard').length;if($('banCount'))$('banCount').textContent=n;
+  const g=$('banGrid');if(g&&!n&&!g.querySelector('.hello')){const h=el('div','hello');h.append(el('div','hello-emoji','🕊️'),el('h3',null,'No one is banned'),el('p','fine','Peaceful day on JU Alap.'));g.appendChild(h);}}
+async function renderBans(){const box=$('bans');try{const d=await api('/api/admin/bans');box.innerHTML='';
+  const bar=el('div','banbar');const title=el('h3');title.append('Banned users ',el('span','count',String(d.bans.length)));title.querySelector('.count').id='banCount';
+  const q=el('input','search');q.type='search';q.placeholder='Search IP, hall, dept, reason…';
+  const re=el('button','ghost','↻ Refresh');re.onclick=renderBans;bar.append(title,q,re);box.appendChild(bar);
+  const withIp=d.bans.filter(b=>b.ip).length,back=d.bans.filter(b=>b.attempts).length;
+  const stats=el('div','stats');[['Banned',d.bans.length],['With IP',withIp],['Tried to return',back],['Today',d.bans.filter(b=>Date.now()-new Date(b.at)<86400000).length]].forEach(([k,v])=>{const t=el('div','stat');t.append(el('span','statv',String(v)),el('span','statk',k));stats.appendChild(t);});box.appendChild(stats);
+  const grid=el('div','bangrid');grid.id='banGrid';d.bans.forEach((b,i)=>grid.appendChild(banCard(b,i)));box.appendChild(grid);updateBanCount();
+  q.oninput=()=>{const s=q.value.trim().toLowerCase();grid.querySelectorAll('.bancard').forEach(c=>c.classList.toggle('hidden',!!s&&!c.dataset.search.includes(s)));};
+}catch(e){box.textContent='Failed: wrong token or server error.';}}
+$('loadBans').onclick=()=>{showOnly('bans');renderBans();};
 
 // Open the live view straight away when a token is saved.
-if(savedToken)$('loadLive').click();
+if(savedToken)$('loadLive').click();else showOnly('empty');

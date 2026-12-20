@@ -5,10 +5,11 @@
 // - If DATABASE_URL is absent, an in-memory store with the same interface is
 //   used, so local development and tests work with zero setup.
 //
-// Privacy: raw anonymous client IDs and raw IP addresses are NEVER stored.
-// Only HMAC-SHA256 hashes (keyed with BAN_HASH_SECRET) are persisted, which
-// is enough to recognise a banned user when they return, but cannot be
-// reversed into the original ID or IP.
+// Privacy: raw anonymous client IDs are NEVER stored; matching uses
+// HMAC-SHA256 hashes (keyed with BAN_HASH_SECRET). Raw IP addresses are kept
+// only for moderation: on a report (the reported user's IP) and on a ban, so
+// the admin can see who was banned and unban them later. Deleting the report
+// or unbanning removes that IP.
 const crypto = require('crypto');
 
 function hashIdentity(secret, kind, value) {
@@ -50,7 +51,15 @@ function createMemoryStore() {
       const exists = bans.some(b =>
         (ban.clientHash && b.clientHash === ban.clientHash) ||
         (ban.ipHash && b.ipHash === ban.ipHash));
-      if (!exists) bans.unshift({ id: crypto.randomUUID(), at: new Date().toISOString(), ...ban });
+      if (!exists) bans.unshift({ id: crypto.randomUUID(), at: new Date().toISOString(), attempts: 0, lastSeenAt: null, lastIp: null, ...ban });
+    },
+    // A banned user tried to come back: count it and fill in the IP if it was unknown.
+    async touchBan({ clientHash, ipHash, ip }) {
+      bans.forEach(b => {
+        if (!((clientHash && b.clientHash === clientHash) || (ipHash && b.ipHash === ipHash))) return;
+        b.attempts = (b.attempts || 0) + 1; b.lastSeenAt = new Date().toISOString();
+        if (ip) { b.lastIp = ip; if (!b.ip) b.ip = ip; }
+      });
     },
     async isBanned({ clientHash, ipHash }) {
       return bans.some(b =>
@@ -107,6 +116,13 @@ ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_batch TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_mood TEXT;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS reporter_profile JSONB;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS reported_profile JSONB;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS reported_ip TEXT;
+ALTER TABLE bans ADD COLUMN IF NOT EXISTS ip TEXT;
+ALTER TABLE bans ADD COLUMN IF NOT EXISTS last_ip TEXT;
+ALTER TABLE bans ADD COLUMN IF NOT EXISTS profile JSONB;
+ALTER TABLE bans ADD COLUMN IF NOT EXISTS source TEXT;
+ALTER TABLE bans ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE bans ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
 `;
 
 function jsonOf(v) { if (!v) return null; if (typeof v === 'object') return v; try { return JSON.parse(v); } catch (e) { return null; } }
@@ -119,6 +135,7 @@ function rowToReport(row) {
     reporterHash: row.reporter_hash,
     reportedHash: row.reported_hash,
     reportedIpHash: row.reported_ip_hash,
+    reportedIp: row.reported_ip || null,
     reporterProfile: { dept: row.reporter_dept || '', batch: row.reporter_batch || '', ...(jsonOf(row.reporter_profile) || {}) },
     reportedProfile: { dept: row.reported_dept || '', batch: row.reported_batch || '', ...(jsonOf(row.reported_profile) || {}) },
     snapshot: Array.isArray(row.snapshot) ? row.snapshot : JSON.parse(row.snapshot || '[]')
@@ -133,13 +150,14 @@ function createPostgresStore(pool) {
       await pool.query(
         `INSERT INTO reports (id, created_at, reason, status, reporter_hash, reported_hash,
            reported_ip_hash, reporter_dept, reporter_batch, reported_dept, reported_batch, snapshot,
-           reporter_profile, reported_profile)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+           reporter_profile, reported_profile, reported_ip)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
         [r.id, r.at, r.reason, r.status || 'open', r.reporterHash, r.reportedHash, r.reportedIpHash,
          r.reporterProfile?.dept || '', r.reporterProfile?.batch || '',
          r.reportedProfile?.dept || '', r.reportedProfile?.batch || '',
          JSON.stringify(r.snapshot || []),
-         JSON.stringify(r.reporterProfile || {}), JSON.stringify(r.reportedProfile || {})]);
+         JSON.stringify(r.reporterProfile || {}), JSON.stringify(r.reportedProfile || {}),
+         r.reportedIp || null]);
       return r;
     },
     async listReports(limit = 200) {
@@ -162,11 +180,21 @@ function createPostgresStore(pool) {
     async addBan(ban) {
       // One row per identity; ignore if this client/IP is already banned.
       await pool.query(
-        `INSERT INTO bans (id, client_hash, ip_hash, reason, report_id)
-         VALUES ($1,$2,$3,$4,$5)
+        `INSERT INTO bans (id, client_hash, ip_hash, reason, report_id, ip, profile, source)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
          ON CONFLICT DO NOTHING`,
         [crypto.randomUUID(), ban.clientHash || null, ban.ipHash || null,
-         ban.reason || '', ban.reportId || null]);
+         ban.reason || '', ban.reportId || null, ban.ip || null,
+         JSON.stringify(ban.profile || {}), ban.source || null]);
+    },
+    // A banned user tried to come back: count it and fill in the IP if it was unknown.
+    async touchBan({ clientHash, ipHash, ip }) {
+      if (!clientHash && !ipHash) return;
+      await pool.query(
+        `UPDATE bans SET attempts = attempts + 1, last_seen_at = now(),
+           last_ip = COALESCE($3, last_ip), ip = COALESCE(ip, $3)
+         WHERE ($1::text IS NOT NULL AND client_hash = $1) OR ($2::text IS NOT NULL AND ip_hash = $2)`,
+        [clientHash || null, ipHash || null, ip || null]);
     },
     async isBanned({ clientHash, ipHash }) {
       if (!clientHash && !ipHash) return false;
@@ -177,12 +205,16 @@ function createPostgresStore(pool) {
     },
     async listBans() {
       const { rows } = await pool.query(
-        'SELECT id, created_at, client_hash, ip_hash, reason, report_id FROM bans ORDER BY created_at DESC LIMIT 500');
+        'SELECT * FROM bans ORDER BY created_at DESC LIMIT 500');
+      const iso = d => d instanceof Date ? d.toISOString() : (d || null);
       return rows.map(r => ({
         id: r.id,
-        at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
+        at: iso(r.created_at),
         clientHash: r.client_hash, ipHash: r.ip_hash,
-        reason: r.reason, reportId: r.report_id
+        reason: r.reason, reportId: r.report_id,
+        ip: r.ip || null, lastIp: r.last_ip || null,
+        profile: jsonOf(r.profile) || {}, source: r.source || null,
+        attempts: r.attempts || 0, lastSeenAt: iso(r.last_seen_at)
       }));
     },
     async saveImage(img) {

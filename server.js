@@ -241,6 +241,8 @@ io.on('connection', socket => {
     }
     profile.ip = socketIp(socket);
     if (isBannedCached(clientHashOf(profile.clientId), ipHashOf(profile.ip))) {
+      store.touchBan({ clientHash: clientHashOf(profile.clientId), ipHash: ipHashOf(profile.ip), ip: profile.ip || null })
+        .catch(e => console.error('touch ban failed:', e.message));
       socket.emit('banned'); return;
     }
     if (!sessionSince.has(profile.clientId)) sessionSince.set(profile.clientId, Date.now());
@@ -374,10 +376,11 @@ io.on('connection', socket => {
         at: new Date().toISOString(),
         reason,
         status: 'open',
-        // Only hashes are stored — never raw client IDs or IPs.
+        // Client IDs are stored only as hashes. The reported user's IP is kept for moderation.
         reporterHash: me ? clientHashOf(me.clientId) : null,
         reportedHash: them ? clientHashOf(them.clientId) : null,
         reportedIpHash: them ? ipHashOf(them.ip) : null,
+        reportedIp: them && them.ip ? normalizeIp(them.ip) : null,
         reporterProfile: prof(me),
         reportedProfile: prof(them),
         // The whole chat between the two, in order.
@@ -431,6 +434,13 @@ function requireAdmin(req, res, next) {
   }
   next();
 }
+const pubProfile = p => ({ gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', mood: p.mood || '' });
+// First live profile matching a client hash or IP hash (used to capture IP/profile at ban time).
+function liveMatch(clientHash, ipHash) {
+  for (const p of profiles.values())
+    if ((clientHash && clientHashOf(p.clientId) === clientHash) || (ipHash && ipHashOf(p.ip) === ipHash)) return p;
+  return null;
+}
 const wrap = fn => (req, res) => fn(req, res).catch(e => {
   console.error('admin api failed:', e.message);
   res.status(500).json({ error: 'Server error' });
@@ -454,7 +464,8 @@ app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {
   const socketId = String(req.body?.socketId || '');
   const p = profiles.get(socketId);
   if (!p) return res.status(404).json({ error: 'User not live' });
-  await store.addBan({ clientHash: clientHashOf(p.clientId), ipHash: ipHashOf(p.ip), reason: String(req.body?.reason || 'admin ban'), reportId: null });
+  await store.addBan({ clientHash: clientHashOf(p.clientId), ipHash: ipHashOf(p.ip), reason: String(req.body?.reason || 'admin ban'), reportId: null,
+    ip: p.ip || null, profile: pubProfile(p), source: 'live' });
   await refreshBanCache();
   io.to(socketId).emit('banned');
   io.sockets.sockets.get(socketId)?.disconnect(true);
@@ -462,7 +473,12 @@ app.post('/api/admin/ban-live', requireAdmin, wrap(async (req, res) => {
 }));
 app.get('/api/admin/bans', requireAdmin, wrap(async (req, res) => {
   const bans = await store.listBans();
-  res.json({ bans: bans.map(b => ({ id: b.id, at: b.at || b.created_at, reason: b.reason || '' })) });
+  // A banned user who is somehow still connected (e.g. ban made before this deploy): show their IP too.
+  const liveIp = b => liveMatch(b.clientHash, b.ipHash)?.ip || null;
+  res.json({ bans: bans.map(b => ({ id: b.id, at: b.at || b.created_at, reason: b.reason || '',
+    ip: b.ip || liveIp(b), lastIp: b.lastIp || null, profile: b.profile || {}, source: b.source || (b.reportId ? 'report' : null),
+    reportId: b.reportId || null, attempts: b.attempts || 0, lastSeenAt: b.lastSeenAt || null,
+    device: b.clientHash ? b.clientHash.slice(0, 8) : null })) });
 }));
 app.delete('/api/admin/bans/:id', requireAdmin, wrap(async (req, res) => {
   const ok = await store.deleteBan(req.params.id); await refreshBanCache(); res.json({ ok });
@@ -487,7 +503,9 @@ app.delete('/api/admin/images/:id', requireAdmin, wrap(async (req, res) => {
 app.post('/api/admin/ban-image-sender', requireAdmin, wrap(async (req, res) => {
   const img = (await store.listImages(500)).find(i => i.id === req.body?.imageId);
   if (!img) return res.status(404).json({ error: 'not found' });
-  await store.addBan({ clientHash: img.senderHash, ipHash: img.senderIpHash, reason: 'image abuse / crime prevention' });
+  const live = liveMatch(img.senderHash, img.senderIpHash);
+  await store.addBan({ clientHash: img.senderHash, ipHash: img.senderIpHash, reason: 'image abuse / crime prevention',
+    ip: live?.ip || null, profile: { gender: img.gender, hall: img.hall, dept: img.dept, batch: img.batch, mood: img.mood }, source: 'image' });
   await refreshBanCache();
   io.sockets.sockets.forEach(sk => { const pr = profiles.get(sk.id);
     if (pr && (clientHashOf(pr.clientId) === img.senderHash || ipHashOf(pr.ip) === img.senderIpHash)) sk.emit('banned'); });
@@ -509,16 +527,20 @@ app.patch('/api/admin/reports/:id/status', requireAdmin, wrap(async (req, res) =
 // Ban by reportId (preferred: hashes come from the stored report, raw IDs
 // never leave the server) or by raw clientId (hashed here, never stored raw).
 app.post('/api/admin/ban', requireAdmin, wrap(async (req, res) => {
-  let clientHash = null, ipHash = null, reportId = null;
+  let clientHash = null, ipHash = null, reportId = null, ip = null, profile = {};
   if (req.body?.reportId) {
     const report = await store.getReport(String(req.body.reportId));
     if (!report) return res.status(404).json({ error: 'Report not found' });
     clientHash = report.reportedHash; ipHash = report.reportedIpHash; reportId = report.id;
+    ip = report.reportedIp || null; profile = report.reportedProfile || {};
   } else if (req.body?.clientId) {
     clientHash = clientHashOf(String(req.body.clientId));
   }
   if (!clientHash && !ipHash) return res.status(400).json({ error: 'Nothing to ban' });
-  await store.addBan({ clientHash, ipHash, reason: String(req.body?.reason || ''), reportId });
+  const live = liveMatch(clientHash, ipHash);
+  if (!ip && live) ip = live.ip || null;
+  if (!Object.keys(profile).length && live) profile = pubProfile(live);
+  await store.addBan({ clientHash, ipHash, reason: String(req.body?.reason || ''), reportId, ip, profile, source: reportId ? 'report' : 'admin' });
     await refreshBanCache();
   // Kick any live socket belonging to the banned identity.
   for (const [sid, p] of profiles) {

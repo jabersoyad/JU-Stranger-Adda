@@ -18,9 +18,11 @@ Original name and design, inspired by the anonymous-chat format. Not an official
   (open/reviewed/resolved) and bans survive restarts and redeploys.
   Tables are auto-created on first start. Without `DATABASE_URL` the app
   falls back to in-memory storage (local dev/tests only).
-- Privacy: raw anonymous client IDs and raw IPs are **never stored or shown**.
-  Only HMAC-SHA256 hashes (keyed by `BAN_HASH_SECRET`) are persisted, so a
-  banned user is recognised on return without storing who they are.
+- Privacy: raw anonymous client IDs are **never stored or shown**; bans match
+  on HMAC-SHA256 hashes (keyed by `BAN_HASH_SECRET`). Raw IP addresses are
+  kept only for moderation: the reported user's IP on a report, and the
+  banned user's IP on a ban, shown to the admin so they can unban later.
+  Deleting the report or unbanning removes that IP.
 - Admin page at `/admin.html`, protected by the `ADMIN_TOKEN` environment variable:
   view reports, set report status, ban a reported user, delete reports.
   Banning also kicks the user's live socket immediately.
