@@ -154,7 +154,7 @@ socket.on('matched', ({ partner, resumed, reunited, history }) => {
   if (partner.mood) setMood(partner.mood);
   const bits = [MOODS[selectedMood].label];
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
-  if (partner.gender) bits.push((selectedMood==='spicy'?'🔥 ':'⭐ ')+(partner.gender==='F'?'Female':partner.gender==='M'?'Male':partner.gender)+' · '+(partner.hall||'')+' · '+(partner.dept||'')+' · Batch '+(partner.batch||''));
+  if (partner.gender) { const id=[partner.gender==='F'?'Female':partner.gender==='M'?'Male':partner.gender, partner.hall, partner.dept, partner.batch?'Batch '+partner.batch:''].filter(Boolean); bits.push((selectedMood==='spicy'?'🔥 ':'⭐ ')+id.join(' · ')); }
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';

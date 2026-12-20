@@ -118,6 +118,12 @@ function publicProfile(socket) {
   const p = profiles.get(socket.id) || {};
   return { mood: p.mood || 'casual', interests: p.interests || [], ...(p.mood==='spicy' ? { gender: p.gender || '' } : {}) };
 }
+// What `viewer` may see of `other`: premium (admin) sees full identity, everyone else public only.
+function partnerProfileFor(viewer, other) {
+  if (!profiles.get(viewer.id)?.premium) return publicProfile(other);
+  const p = profiles.get(other.id) || {};
+  return { ...publicProfile(other), gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '' };
+}
 
 function sharedInterest(a, b) {
   return (profiles.get(a.id)?.interests || []).some(i => (profiles.get(b.id)?.interests || []).includes(i));
@@ -188,7 +194,7 @@ function startChat(socket, other, reunited) {
     for (const [s, o] of [[socket, other], [other, socket]]) {
       partners.set(s.id, o.id);
       const me = profiles.get(s.id)?.clientId;
-      s.emit('matched', { partner: publicProfile(o), resumed: true, reunited: true,
+      s.emit('matched', { partner: partnerProfileFor(s, o), resumed: true, reunited: true,
         history: (r.history || []).map(m => viewMsg(m, r.history, me)) });
     }
     return;
@@ -197,8 +203,8 @@ function startChat(socket, other, reunited) {
   partners.set(other.id, socket.id);
   histories.set(roomKey(socket.id, other.id), []);
   chatStart.set(roomKey(socket.id, other.id), Date.now());
-  socket.emit('matched', { partner: profiles.get(socket.id)?.premium ? { ...publicProfile(other), gender: profiles.get(other.id)?.gender, hall: profiles.get(other.id)?.hall, dept: profiles.get(other.id)?.dept, batch: profiles.get(other.id)?.batch } : publicProfile(other) });
-  other.emit('matched', { partner: publicProfile(socket) });
+  socket.emit('matched', { partner: partnerProfileFor(socket, other) });
+  other.emit('matched', { partner: partnerProfileFor(other, socket) });
 }
 
 // Keep the last finished chat on each socket for 15 minutes, so "Report" after the stranger left still sends the whole chat.
