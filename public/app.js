@@ -20,7 +20,7 @@ const MOODS = {
   spicy: { label: '🔥 Spicy Talk 18+', title: 'Spicy Talk', sub: '18+ flirty talk, no explicit content', placeholder: 'Say something flirty…', intro: '🔥 Spicy Talk 18+ connected. Flirty talk only. No explicit or NSFW content, no pressure. Report anyone who crosses the line.' }
 };
 function updateStart() {
-  const filled = $('gender').value && $('hall').value.trim() && $('dept').value && /^\d{2}$/.test($('batch').value.trim());
+  const filled = $('hall').value.trim() && $('dept').value && /^\d{2}$/.test($('batch').value.trim());
   const ready = !!selectedMood && filled && $('agree').checked;
   $('startBtn').disabled = !ready;
   $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!filled ? 'Fill verification information' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →'));
@@ -35,9 +35,7 @@ function setMood(mood) {
   $('msgInput').placeholder = MOODS[selectedMood].placeholder;
   saveProfile(); updateStart();
 }
-document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => { setMood(b.dataset.mood); $('spicyGender').classList.toggle('hidden', selectedMood !== 'spicy'); }));
-$('spicyMale').onclick = () => { $('gender').value = 'M'; $('spicyMale').style.outline = '4px solid #fff'; $('spicyFemale').style.outline = ''; updateStart(); saveProfile(); };
-$('spicyFemale').onclick = () => { $('gender').value = 'F'; $('spicyFemale').style.outline = '4px solid #fff'; $('spicyMale').style.outline = ''; updateStart(); saveProfile(); };
+document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
 document.body.className = 'mood-casual';
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); const o2=o.cloneNode(true); $('prefDeptName').appendChild(o2); });
 try{const sp=JSON.parse(localStorage.getItem('jusa_profile')||'null');if(sp){if(sp.gender)$('gender').value=sp.gender;if(sp.hall)$('hall').value=sp.hall;if(sp.dept)$('dept').value=sp.dept;if(sp.batch)$('batch').value=sp.batch;(sp.interests||[]).forEach(n=>{if(INTERESTS.includes(n)&&selectedInterests.size<5)selectedInterests.add(n);});document.querySelectorAll('#interests .chip').forEach(c=>c.classList.toggle('selected',selectedInterests.has(c.textContent)));if(sp.mood&&MOODS[sp.mood])setMood(sp.mood);}}catch(e){}
@@ -73,21 +71,40 @@ function addMsg(text, cls, m) {
   saveState();
 }
 function showChat(status, sub) {
-  $('landing').classList.add('hidden'); $('chat').classList.remove('hidden');
+  $('landing').classList.add('hidden'); $('genderPage').classList.add('hidden'); $('chat').classList.remove('hidden');
   $('partnerTitle').textContent = status; $('partnerSub').textContent = sub || 'JU student';
+  setPartnerGender(null);
+}
+// Stranger's gender: colored badge in the chat header and a tint on their bubbles.
+function setPartnerGender(g) {
+  const b = $('partnerGender'), ok = g === 'M' || g === 'F';
+  b.className = 'gbadge' + (ok ? ' g-' + g : ' hidden');
+  b.textContent = g === 'M' ? '♂ Male' : g === 'F' ? '♀ Female' : '';
+  $('chat').classList.toggle('partner-M', g === 'M'); $('chat').classList.toggle('partner-F', g === 'F');
 }
 function profile() {
   return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim(), roomCode: $('roomCode').value.trim() };
 }
 
+// Start -> gender page -> chat.
 $('startBtn').addEventListener('click', () => {
   if (!selectedMood) return;
+  document.querySelectorAll('.gcard').forEach(c => c.classList.toggle('picked', c.dataset.g === $('gender').value));
+  $('landing').classList.add('hidden'); $('genderPage').classList.remove('hidden'); window.scrollTo(0, 0);
+});
+$('genderBack').addEventListener('click', () => { $('genderPage').classList.add('hidden'); $('landing').classList.remove('hidden'); });
+document.querySelectorAll('.gcard').forEach(c => c.addEventListener('click', () => {
+  $('gender').value = c.dataset.g; saveProfile();
+  document.querySelectorAll('.gcard').forEach(x => x.classList.toggle('picked', x === c));
+  setTimeout(startChat, 260);
+}));
+function startChat() {
   showChat('Finding your ' + MOODS[selectedMood].title + ' stranger…', MOODS[selectedMood].sub);
   $('messages').innerHTML = '';
   addMsg('Matching… waiting for someone from JU.', 'system');
   joined = true; saveState();
   socket.emit('join_queue', profile());
-});
+}
 
 socket.on('connect', () => {
   if (firstConnect) { firstConnect = false; return; }
@@ -154,8 +171,10 @@ socket.on('matched', ({ partner, resumed, reunited, history }) => {
   if (partner.mood) setMood(partner.mood);
   const bits = [MOODS[selectedMood].label];
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
-  if (partner.gender) { const id=[partner.gender==='F'?'Female':partner.gender==='M'?'Male':partner.gender, partner.hall, partner.dept, partner.batch?'Batch '+partner.batch:''].filter(Boolean); bits.push((selectedMood==='spicy'?'🔥 ':'⭐ ')+id.join(' · ')); }
+  // Gender shows as the colored badge for everyone; premium also sees hall, department and batch here.
+  if (partner.hall || partner.dept || partner.batch) { const id=[partner.hall, partner.dept, partner.batch?'Batch '+partner.batch:''].filter(Boolean); bits.push((selectedMood==='spicy'?'🔥 ':'⭐ ')+id.join(' · ')); }
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
+  setPartnerGender(partner.gender);
   if (resumed && history) {
     $('messages').innerHTML = '';
     history.forEach(m => { const im = /^\[image ([\w-]+)\]$/.exec(m.text); if (im) addImage('/api/image/' + im[1], m.mine ? 'me' : 'them', m); else addMsg(m.text, m.mine ? 'me' : 'them', m); });

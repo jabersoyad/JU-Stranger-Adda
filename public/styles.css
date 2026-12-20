@@ -480,3 +480,29 @@ body.mood-casual .card,body.mood-date .card,body.mood-deep .card{border-color:co
 .mood.spicy.selected{background:#dc2626;box-shadow:0 0 18px rgba(239,68,68,.7)}
 body.mood-spicy{background:#1a0505}
 body.mood-spicy .card{border-color:#7f1d1d}
+
+/* ---------- gender page + partner gender ---------- */
+.genderpage{text-align:center}
+.genderpage>.ghost{display:block;margin:0 0 14px}
+.genderpage h1{margin-top:6px}
+.gpick{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 10px}
+.gcard{--g:#5b8cff;--g2:#3b6ff0;--gs:rgba(91,140,255,.16);
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 12px 24px;border-radius:24px;cursor:pointer;font:inherit;color:#fff;
+  background:radial-gradient(120% 90% at 50% 0%,var(--gs),rgba(255,255,255,.02) 70%);border:1.5px solid color-mix(in srgb,var(--g) 40%,transparent);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s var(--ease),border-color .3s,background .3s}
+.gcard.g-F{--g:#f0739f;--g2:#e04f86;--gs:rgba(240,115,159,.16)}
+.gcard:hover{transform:translateY(-4px);border-color:var(--g);box-shadow:0 18px 40px -18px var(--g)}
+.gcard:active{transform:scale(.96)}
+.gcard.picked{background:linear-gradient(160deg,var(--g),var(--g2));border-color:var(--g);box-shadow:0 0 0 4px var(--gs),0 20px 44px -16px var(--g)}
+.gicon{display:grid;place-items:center;width:74px;height:74px;border-radius:50%;font-size:40px;line-height:1;background:var(--gs);color:var(--g);transition:all .3s var(--ease)}
+.gcard:hover .gicon{transform:rotate(-10deg) scale(1.06)}
+.gcard.picked .gicon{background:rgba(255,255,255,.22);color:#fff}
+.gname{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.gtag{font-size:14px;color:var(--text-2)}
+.gcard.picked .gtag{color:rgba(255,255,255,.85)}
+.gbadge{display:inline-block;margin-right:8px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;vertical-align:2px;animation:pop .25s var(--ease) both}
+.gbadge.g-M{background:rgba(91,140,255,.2);color:#a9c1ff;border:1px solid rgba(91,140,255,.45)}
+.gbadge.g-F{background:rgba(240,115,159,.2);color:#f9b3cb;border:1px solid rgba(240,115,159,.45)}
+.chat.partner-M .msg.them{border-left:3px solid #5b8cff}
+.chat.partner-F .msg.them{border-left:3px solid #f0739f}
+@media(max-width:560px){.gpick{gap:10px}.gcard{padding:24px 8px 20px}.gicon{width:62px;height:62px;font-size:34px}}
