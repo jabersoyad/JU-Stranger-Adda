@@ -164,8 +164,15 @@ socket.on('message_sent', ({ text }) => addMsg(text, 'me'));
 function addImage(url, cls){const d=document.createElement('div');d.className='msg '+cls;const i=document.createElement('img');i.src=url;i.alt='Shared image';i.className='chatimg';i.onclick=()=>window.open(url,'_blank');d.appendChild(i);$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight;}
 socket.on('image', ({url}) => { $('typing').classList.add('hidden'); addImage(url,'them'); });
 socket.on('image_sent', ({url}) => addImage(url,'me'));
-$('imgBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;} $('imgFile').click(); };
-$('camBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;} $('camFile').click(); };
+$('imgBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;}
+ const old=document.getElementById('imgMenu'); if(old){old.remove();return;}
+ const menu=document.createElement('div');menu.id='imgMenu';
+ menu.style.cssText='position:absolute;bottom:76px;left:14px;background:#0b1f14;border:1px solid #24513a;border-radius:14px;padding:8px;z-index:20;display:flex;flex-direction:column;gap:6px';
+ const gal=document.createElement('button');gal.type='button';gal.className='ghost';gal.textContent='🖼️ Choose from gallery';
+ gal.onclick=()=>{menu.remove();$('imgFile').click();};
+ const cam=document.createElement('button');cam.type='button';cam.className='ghost';cam.textContent='📸 Take photo';
+ cam.onclick=()=>{menu.remove();$('camFile').click();};
+ menu.append(gal,cam);$('sendForm').style.position='relative';$('sendForm').appendChild(menu); };
 async function sendImageFile(f){
   if(!f) return;
   if(f.size>8*1024*1024){addMsg('Image is too large.','system');return;}
