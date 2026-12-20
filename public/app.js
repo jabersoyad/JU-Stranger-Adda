@@ -60,9 +60,11 @@ function saveState() {
     sessionStorage.setItem('jusa_state', JSON.stringify({ joined, dept: $('dept').value, batch: $('batch').value, mood: selectedMood, interests: [...selectedInterests], msgs: msgs.slice(-50) }));
   } catch (e) {}
 }
-function addMsg(text, cls) {
+function addMsg(text, cls, m) {
   const div = document.createElement('div');
-  div.className = 'msg ' + cls; div.textContent = text;
+  div.className = 'msg ' + cls;
+  if (m && m.id) { decorate(div, m); const t = document.createElement('span'); t.className = 'mtext'; t.textContent = text; div.appendChild(t); renderReactions(div, m.reactions); }
+  else div.textContent = text;
   $('messages').appendChild(div);
   $('messages').scrollTop = $('messages').scrollHeight;
   saveState();
@@ -100,8 +102,9 @@ socket.on('disconnect', () => {
   }
 });
 socket.on('online_count', n => { $('onlineCount').textContent = n; });
-socket.on('waiting', ({ moodCounts = {}, yourMood } = {}) => {
+socket.on('waiting', ({ moodCounts = {}, yourMood, holding } = {}) => {
   if (matched) return;
+  if (holding) { showChat('Waiting for your last stranger…', 'They dropped. We will try to reconnect you first.'); $('moodSwitch').classList.add('hidden'); return; }
   showChat('Finding your ' + MOODS[selectedMood].title + ' stranger…', 'Waiting in ' + MOODS[selectedMood].label);
   const others = Object.keys(MOODS).filter(m => m !== selectedMood);
   const waitingOthers = others.reduce((n, m) => n + (moodCounts[m] || 0), 0);
@@ -142,7 +145,7 @@ socket.on('partner_reconnecting', () => {
   }, 15000);
 });
 socket.on('partner_back', () => { clearTimeout(reconnectTimer); $('moodSwitch').classList.add('hidden'); addMsg('Stranger reconnected.', 'system'); });
-socket.on('matched', ({ partner, resumed, history }) => {
+socket.on('matched', ({ partner, resumed, reunited, history }) => {
   $('moodSwitch').classList.add('hidden');
   matched = true;
   if (partner.mood) setMood(partner.mood);
@@ -152,18 +155,18 @@ socket.on('matched', ({ partner, resumed, history }) => {
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';
-    history.forEach(m => addMsg(m.text, m.mine ? 'me' : 'them'));
-    addMsg('Reconnected with the same stranger. Your chat is back.', 'system');
+    history.forEach(m => { const im = /^\[image ([\w-]+)\]$/.exec(m.text); if (im) addImage('/api/image/' + im[1], m.mine ? 'me' : 'them', m); else addMsg(m.text, m.mine ? 'me' : 'them', m); });
+    addMsg(reunited ? 'You are back with the same stranger you were talking to.' : 'Reconnected with the same stranger. Your chat is back.', 'system');
   } else {
     addMsg(MOODS[selectedMood].intro, 'system');
   }
   $('msgInput').focus();
 });
-socket.on('message', ({ text }) => { $('typing').classList.add('hidden'); addMsg(text, 'them'); });
-socket.on('message_sent', ({ text }) => addMsg(text, 'me'));
-function addImage(url, cls){const d=document.createElement('div');d.className='msg '+cls;const i=document.createElement('img');i.src=url;i.alt='Shared image';i.className='chatimg';i.onclick=()=>window.open(url,'_blank');d.appendChild(i);$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight;}
-socket.on('image', ({url}) => { $('typing').classList.add('hidden'); addImage(url,'them'); });
-socket.on('image_sent', ({url}) => addImage(url,'me'));
+socket.on('message', m => { $('typing').classList.add('hidden'); addMsg(m.text, 'them', m); });
+socket.on('message_sent', m => addMsg(m.text, 'me', m));
+function addImage(url, cls, m){const d=document.createElement('div');d.className='msg '+cls;if(m&&m.id)decorate(d,m);const i=document.createElement('img');i.src=url;i.alt='Shared image';i.className='chatimg';i.draggable=false;i.onclick=()=>{if(!d.dataset.dragged)window.open(url,'_blank');};d.appendChild(i);if(m)renderReactions(d,m.reactions);$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight;}
+socket.on('image', ({url,id}) => { $('typing').classList.add('hidden'); addImage(url,'them',{id}); });
+socket.on('image_sent', ({url,id}) => addImage(url,'me',{id}));
 $('imgBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;}
  const old=document.getElementById('imgMenu'); if(old){old.remove();return;}
  const menu=document.createElement('div');menu.id='imgMenu';
@@ -191,11 +194,11 @@ $('imgFile').addEventListener('change', async e=>{
 });
 socket.on('system', text => addMsg(text, 'system'));
 socket.on('typing', on => $('typing').classList.toggle('hidden', !on || !matched));
-socket.on('partner_left', () => {
+socket.on('partner_left', ({ reason } = {}) => {
   $('typing').classList.add('hidden'); clearTimeout(reconnectTimer); $('moodSwitch').classList.add('hidden');
   matched = false;
   showChat('Stranger left', 'Press Next to connect with someone new');
-  addMsg('The stranger ended the chat.', 'system');
+  addMsg(reason === 'timeout' ? 'The stranger lost connection. Press Next: if they come back in the next few minutes, you will be matched with them first.' : 'The stranger ended the chat.', 'system');
 });
 socket.on('verification_required', () => {
   joined = false; matched = false;
@@ -204,15 +207,20 @@ socket.on('verification_required', () => {
   updateStart();
   alert('Please fill gender, hall, department and batch. If anything is wrong, your device will be banned.');
 });
+socket.on('replaced', () => {
+  joined = false; matched = false; sessionStorage.removeItem('jusa_state');
+  showChat('Chat moved', 'This chat continues in your other tab or window');
+  addMsg('This chat was opened in another tab or window, so it continues there.', 'system');
+});
 socket.on('banned', () => { addMsg('You are banned for breaking the rules.', 'system'); });
 
 $('sendForm').addEventListener('submit', e => {
   e.preventDefault();
   const text = $('msgInput').value.trim();
   if (!text || !matched) return;
-  socket.emit('message', text);
+  socket.emit('message', replyTarget ? { text, replyTo: replyTarget } : text);
   socket.emit('typing', false);
-  $('msgInput').value = '';
+  $('msgInput').value = ''; clearReply();
 });
 $('msgInput').addEventListener('input', () => {
   socket.emit('typing', true);
@@ -260,4 +268,135 @@ $('homeLogo').addEventListener('click', (e) => {
   e.preventDefault();
   if (!$('chat').classList.contains('hidden')) goBack();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ---------- reply (swipe right) and react (hold 1 second) ----------
+const REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
+const HOLD_MS = 1000, SWIPE_PX = 60;
+const msgsEl = $('messages');
+let replyTarget = null, gest = null, lastPtr = 'mouse', picker = null;
+const snipText = t => /^\[image [\w-]+\]$/.test(t || '') ? '📷 Photo' : (t || '');
+const byId = id => msgsEl.querySelector('[data-id="' + CSS.escape(id) + '"]');
+function bubbleText(div) { const t = div.querySelector('.mtext'); return t ? t.textContent : (div.querySelector('img') ? '📷 Photo' : ''); }
+
+function decorate(div, m) {
+  div.dataset.id = m.id;
+  if (!m.reply) return;
+  const q = document.createElement('div'); q.className = 'quote';
+  const w = document.createElement('b'); w.textContent = m.reply.mine ? 'You' : 'Stranger';
+  const t = document.createElement('span'); t.textContent = snipText(m.reply.text);
+  q.append(w, t);
+  q.addEventListener('click', e => {
+    e.stopPropagation();
+    const o = byId(m.reply.id); if (!o) return;
+    o.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash');
+  });
+  div.appendChild(q);
+}
+function renderReactions(div, list) {
+  const old = div.querySelector('.reacts'); if (old) old.remove();
+  div.classList.toggle('has-react', !!(list && list.length));
+  if (!list || !list.length) return;
+  const counts = {};
+  list.forEach(x => { const c = counts[x.emoji] = counts[x.emoji] || { n: 0, mine: false }; c.n++; if (x.mine) c.mine = true; });
+  const r = document.createElement('div'); r.className = 'reacts';
+  Object.entries(counts).forEach(([e, c]) => { const b = document.createElement('span'); b.className = 'react' + (c.mine ? ' mine' : ''); b.textContent = e + (c.n > 1 ? ' ' + c.n : ''); r.appendChild(b); });
+  r.addEventListener('click', e => { e.stopPropagation(); openPicker(div); });
+  div.appendChild(r);
+}
+socket.on('reaction', ({ id, reactions }) => { const d = byId(id); if (d) renderReactions(d, reactions); });
+
+// reply bar above the input
+const replyBar = document.createElement('div');
+replyBar.className = 'replybar hidden';
+replyBar.innerHTML = '<div class="rb-body"><b></b><span></span></div><button type="button" class="rb-x" aria-label="Cancel reply">✕</button>';
+$('sendForm').before(replyBar);
+replyBar.querySelector('.rb-x').addEventListener('click', clearReply);
+function setReply(div) {
+  if (!matched || !div.dataset.id) return;
+  replyTarget = div.dataset.id;
+  replyBar.querySelector('b').textContent = 'Replying to ' + (div.classList.contains('me') ? 'yourself' : 'Stranger');
+  replyBar.querySelector('span').textContent = bubbleText(div);
+  replyBar.classList.remove('hidden');
+  $('msgInput').focus();
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+function clearReply() { replyTarget = null; replyBar.classList.add('hidden'); }
+$('msgInput').addEventListener('keydown', e => { if (e.key === 'Escape') { clearReply(); closePicker(); } });
+socket.on('matched', clearReply);
+socket.on('partner_left', () => { clearReply(); closePicker(); });
+
+// emoji picker
+function closePicker() {
+  if (picker) { picker.remove(); picker = null; }
+  msgsEl.querySelectorAll('.msg.picked').forEach(x => x.classList.remove('picked'));
+}
+function openPicker(div) {
+  if (!matched || !div.dataset.id) return;
+  closePicker();
+  div.classList.add('picked');
+  picker = document.createElement('div'); picker.className = 'picker';
+  REACTIONS.forEach(e => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = e;
+    b.addEventListener('click', () => { socket.emit('react', { id: div.dataset.id, emoji: e }); closePicker(); });
+    picker.appendChild(b);
+  });
+  const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'pk-reply'; rb.textContent = '↩ Reply';
+  rb.addEventListener('click', () => { closePicker(); setReply(div); });
+  picker.appendChild(rb);
+  $('chat').appendChild(picker);
+  const cr = $('chat').getBoundingClientRect(), br = div.getBoundingClientRect();
+  const pw = picker.offsetWidth, ph = picker.offsetHeight;
+  let top = br.top - cr.top - ph - 8; if (top < 64) top = br.bottom - cr.top + 8;
+  let left = div.classList.contains('me') ? br.right - cr.left - pw : br.left - cr.left;
+  left = Math.max(8, Math.min(left, cr.width - pw - 8));
+  picker.style.top = top + 'px'; picker.style.left = left + 'px';
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+document.addEventListener('pointerdown', e => { if (picker && !picker.contains(e.target)) closePicker(); }, true);
+msgsEl.addEventListener('scroll', () => { if (picker && !gest) closePicker(); });
+
+// gestures on bubbles
+msgsEl.addEventListener('pointerdown', e => {
+  lastPtr = e.pointerType;
+  const d = e.target.closest('.msg[data-id]');
+  if (!d || e.button > 0 || e.target.closest('.quote,.reacts')) return;
+  delete d.dataset.dragged;
+  d.classList.add('holding');
+  gest = { d, x: e.clientX, y: e.clientY, dx: 0, id: e.pointerId, swiping: false,
+    timer: setTimeout(() => { if (gest && gest.d === d && !gest.swiping) { d.classList.remove('holding'); d.dataset.dragged = '1'; openPicker(d); gest = null; } }, HOLD_MS) };
+});
+msgsEl.addEventListener('pointermove', e => {
+  if (!gest || e.pointerId !== gest.id) return;
+  const dx = e.clientX - gest.x, dy = e.clientY - gest.y;
+  if (!gest.swiping) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return endGesture(false);
+    if (dx > 10 && dx > Math.abs(dy)) {
+      gest.swiping = true; clearTimeout(gest.timer);
+      gest.d.classList.remove('holding'); gest.d.classList.add('swiping');
+      try { msgsEl.setPointerCapture(e.pointerId); } catch (_) {}
+    } else if (Math.abs(dx) > 10) return endGesture(false);
+  }
+  if (gest.swiping) {
+    gest.dx = Math.max(0, dx);
+    gest.d.style.transform = 'translateX(' + Math.min(gest.dx * 0.8, 90) + 'px)';
+    gest.d.classList.toggle('reply-ready', gest.dx > SWIPE_PX);
+    gest.d.dataset.dragged = '1';
+  }
+});
+function endGesture(commit) {
+  if (!gest) return;
+  const { d, dx, swiping, timer } = gest; gest = null;
+  clearTimeout(timer);
+  d.classList.remove('holding', 'swiping', 'reply-ready'); d.style.transform = '';
+  if (commit && swiping && dx > SWIPE_PX) setReply(d);
+  setTimeout(() => { delete d.dataset.dragged; }, 60);
+}
+msgsEl.addEventListener('pointerup', () => endGesture(true));
+msgsEl.addEventListener('pointercancel', () => endGesture(false));
+msgsEl.addEventListener('contextmenu', e => {
+  const d = e.target.closest('.msg[data-id]'); if (!d) return;
+  e.preventDefault();
+  if (lastPtr === 'mouse') { if (gest) endGesture(false); openPicker(d); }
 });

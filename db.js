@@ -105,8 +105,11 @@ ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_hall TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_dept TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_batch TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_mood TEXT;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS reporter_profile JSONB;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS reported_profile JSONB;
 `;
 
+function jsonOf(v) { if (!v) return null; if (typeof v === 'object') return v; try { return JSON.parse(v); } catch (e) { return null; } }
 function rowToReport(row) {
   return {
     id: row.id,
@@ -116,8 +119,8 @@ function rowToReport(row) {
     reporterHash: row.reporter_hash,
     reportedHash: row.reported_hash,
     reportedIpHash: row.reported_ip_hash,
-    reporterProfile: { dept: row.reporter_dept || '', batch: row.reporter_batch || '' },
-    reportedProfile: { dept: row.reported_dept || '', batch: row.reported_batch || '' },
+    reporterProfile: { dept: row.reporter_dept || '', batch: row.reporter_batch || '', ...(jsonOf(row.reporter_profile) || {}) },
+    reportedProfile: { dept: row.reported_dept || '', batch: row.reported_batch || '', ...(jsonOf(row.reported_profile) || {}) },
     snapshot: Array.isArray(row.snapshot) ? row.snapshot : JSON.parse(row.snapshot || '[]')
   };
 }
@@ -129,12 +132,14 @@ function createPostgresStore(pool) {
     async saveReport(r) {
       await pool.query(
         `INSERT INTO reports (id, created_at, reason, status, reporter_hash, reported_hash,
-           reported_ip_hash, reporter_dept, reporter_batch, reported_dept, reported_batch, snapshot)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+           reported_ip_hash, reporter_dept, reporter_batch, reported_dept, reported_batch, snapshot,
+           reporter_profile, reported_profile)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
         [r.id, r.at, r.reason, r.status || 'open', r.reporterHash, r.reportedHash, r.reportedIpHash,
          r.reporterProfile?.dept || '', r.reporterProfile?.batch || '',
          r.reportedProfile?.dept || '', r.reportedProfile?.batch || '',
-         JSON.stringify(r.snapshot || [])]);
+         JSON.stringify(r.snapshot || []),
+         JSON.stringify(r.reporterProfile || {}), JSON.stringify(r.reportedProfile || {})]);
       return r;
     },
     async listReports(limit = 200) {
