@@ -151,7 +151,7 @@ socket.on('matched', ({ partner, resumed, reunited, history }) => {
   if (partner.mood) setMood(partner.mood);
   const bits = [MOODS[selectedMood].label];
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
-  if (partner.gender) bits.push(partner.gender + ' · ' + (partner.hall||'') + ' · ' + (partner.dept||'') + ' · Batch ' + (partner.batch||''));
+  if (partner.gender) bits.push('⭐ '+(partner.gender==='F'?'Female':partner.gender==='M'?'Male':partner.gender)+' · '+(partner.hall||'')+' · '+(partner.dept||'')+' · Batch '+(partner.batch||''));
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   if (resumed && history) {
     $('messages').innerHTML = '';
