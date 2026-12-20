@@ -1,4 +1,4 @@
-const showOnly=id=>{if(typeof currentView!=='undefined'&&id!==currentView){currentView=null;clearInterval(pollTimer);}['empty','live','images','chats','bans','out'].forEach(x=>{const el=$(x);if(el)el.style.display=x===id?'':'none';});
+const showOnly=id=>{if(typeof currentView!=='undefined'&&id!==currentView){currentView=null;clearInterval(pollTimer);}['empty','live','images','chats','bans','out','feedback'].forEach(x=>{const el=$(x);if(el)el.style.display=x===id?'':'none';});
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===id));};
 // Toasts and a soft confirm dialog instead of the browser's alert boxes.
 function toast(msg,kind){const t=document.createElement('div');t.className='toast'+(kind?' '+kind:'');t.textContent=msg;$('toasts').appendChild(t);
@@ -92,28 +92,50 @@ function watchUser(sid,u){closeWatch();watchSig=null;
     const banP=el('button','ghost danger','Ban partner');banP.onclick=()=>banLive(other.socketId,banP,'the partner');foot.prepend(banP);
     if(stick||!body.dataset.seen){body.scrollTop=body.scrollHeight;body.dataset.seen=1;}};
   tick();watchTimer=setInterval(tick,2000);}
+// Live users: one box per gender+mood. Rows are keyed by user and updated in place, in a fixed
+// order (join time), so nothing jumps while you read. Adds/removals wait while the pointer is on the list.
+const liveRows=new Map();let liveHover=false;
+const LCATS=[];MOOD_ORDER.forEach(m=>['M','F'].forEach(g=>LCATS.push({key:m+g,m,g})));
+function buildLive(){const box=$('live');box.innerHTML='';liveBar(box);liveRows.clear();
+  const stats=el('div','stats');stats.id='liveStats';['Online now','Waiting','Chatting','Reconnecting'].forEach(k=>{const t=el('div','stat');const v=el('span','statv','0');t.append(v,el('span','statk',k));stats.appendChild(t);});box.appendChild(stats);
+  const board=el('div','livecats');board.id='liveCats';board.onmouseenter=()=>{liveHover=true;};board.onmouseleave=()=>{liveHover=false;};
+  LCATS.forEach(c=>{const sec=el('section','livecat none mood-'+c.m+' cg-'+c.g);sec.id='cat-'+c.key;
+    const h=el('div','livecathead');h.append(el('strong',null,(c.g==='M'?'♂ Male':'♀ Female')+' · '+MOOD[c.m]),el('span','count','0'));
+    const tbl=el('table','livetable');const hr=el('tr');['Status','On site','In state','Hall','Dept','Batch','Msgs',''].forEach(t=>hr.appendChild(el('th',null,t)));
+    tbl.appendChild(el('thead')).appendChild(hr);tbl.appendChild(el('tbody'));
+    const wrap=el('div','tablewrap');wrap.appendChild(tbl);
+    sec.append(h,wrap,el('p','fine empty','Nobody here right now.'));board.appendChild(sec);});
+  box.appendChild(board);}
+function makeLiveRow(){const tr=el('tr','clickrow');const r={tr,u:null,since:{}};
+  r.st=el('td');r.stBadge=el('span','badge');r.prem=el('span','badge b-prem','⭐');r.priv=el('span','badge','🔒');r.st.append(r.stBadge,r.prem,r.priv);
+  r.on=el('td');r.onT=timer(0);r.on.appendChild(r.onT);r.ins=el('td');r.insT=timer(0);r.ins.appendChild(r.insT);
+  r.hall=el('td');r.dept=el('td');r.batch=el('td');r.msgs=el('td');
+  r.act=el('td','acts');const view=el('button','ghost','👁 Watch');r.ban=el('button','ghost danger','Ban');
+  r.ban.onclick=e=>{e.stopPropagation();banLive(r.u.socketId,r.ban);};r.act.append(view,r.ban);
+  tr.append(r.st,r.on,r.ins,r.hall,r.dept,r.batch,r.msgs,r.act);tr.onclick=()=>watchUser(r.u.socketId,r.u);return r;}
+function updateLiveRow(r,u){r.u=u;const [ic,name]=STATE[u.state]||['?',u.state];
+  r.tr.className='clickrow st-'+u.state;r.stBadge.className='badge b-'+u.state;r.stBadge.textContent=ic+' '+name;
+  r.prem.style.display=u.premium?'':'none';r.priv.style.display=u.private?'':'none';
+  const set=(t,since)=>{t.dataset.since=since||'';t.textContent=since?fmtDur(Date.now()+clockOffset-since):'–';if(!since)delete t.dataset.since;};
+  set(r.onT,u.onlineSince);set(r.insT,u.state==='waiting'?u.waitingSince:u.chatSince);
+  const tx=(td,t)=>{if(td.textContent!==t)td.textContent=t;};
+  tx(r.hall,u.hall||'?');tx(r.dept,u.dept||'?');tx(r.batch,u.batch||'?');tx(r.msgs,u.partnerId?String(u.messages):'–');
+  r.tr.title=u.interests&&u.interests.length?'Interests: '+u.interests.join(', '):'';}
 async function renderLive(){try{const d=await api('/api/admin/live');clockOffset=d.now-Date.now();
-  const sig=JSON.stringify(d.live)+d.online;if($('updated'))$('updated').dataset.at=Date.now();if(sig===lastSig.live)return;lastSig.live=sig;
-  const box=$('live');box.innerHTML='';liveBar(box);
+  if(!$('liveCats'))buildLive();if($('updated'))$('updated').dataset.at=Date.now();
   const count=s=>d.live.filter(u=>u.state===s).length;
-  const stats=el('div','stats');[['Online now',d.online],['Waiting',count('waiting')],['Chatting',count('chatting')],['Reconnecting',count('reconnecting')]].forEach(([k,v])=>{const t=el('div','stat');t.append(el('span','statv',String(v)),el('span','statk',k));stats.appendChild(t);});box.appendChild(stats);
-  if(!d.live.length){box.appendChild(el('p','fine','Nobody has joined yet.'));return;}
-  const order={waiting:0,reconnecting:1,chatting:2,online:3};
-  const list=[...d.live].sort((a,b)=>(order[a.state]-order[b.state])||((a.onlineSince||0)-(b.onlineSince||0)));
-  const wrap=el('div','tablewrap');const tbl=el('table','livetable');const hr=el('tr');
-  ['Status','On site','In state','Mood','Gender','Hall','Dept','Batch','Msgs',''].forEach(h=>hr.appendChild(el('th',null,h)));tbl.appendChild(el('thead')).appendChild(hr);
-  const tb=el('tbody');list.forEach(u=>{const tr=el('tr','st-'+u.state);const [ic,name]=STATE[u.state]||['?',u.state];
-    const st=el('td');st.appendChild(el('span','badge b-'+u.state,ic+' '+name));if(u.premium)st.appendChild(el('span','badge b-prem','⭐'));if(u.private)st.appendChild(el('span','badge','🔒'));
-    const on=el('td');on.appendChild(timer(u.onlineSince));
-    const ins=el('td');ins.appendChild(timer(u.state==='waiting'?u.waitingSince:u.chatSince));
-    const md=el('td');md.appendChild(el('span','badge mb-'+u.mood,MOOD[u.mood]||u.mood));
-    const tds=[genderName(u.gender),u.hall||'?',u.dept||'?',u.batch||'?',u.partnerId?String(u.messages):'–'];
-    tr.append(st,on,ins,md,...tds.map(t=>el('td',null,t)));
-    if(u.interests&&u.interests.length)tr.title='Interests: '+u.interests.join(', ');
-    const act=el('td','acts');const view=el('button','ghost','👁 Watch');const ban=el('button','ghost danger','Ban');
-    ban.onclick=e=>{e.stopPropagation();banLive(u.socketId,ban);};
-    act.append(view,ban);tr.appendChild(act);tr.classList.add('clickrow');tr.onclick=()=>watchUser(u.socketId,u);tb.appendChild(tr);});
-  tbl.appendChild(tb);wrap.appendChild(tbl);box.appendChild(wrap);
+  [d.online,count('waiting'),count('chatting'),count('reconnecting')].forEach((v,i)=>{const e=$('liveStats').children[i].firstChild;if(e.textContent!==String(v))e.textContent=String(v);});
+  const groups={};LCATS.forEach(c=>groups[c.key]=[]);
+  d.live.forEach(u=>{groups[(MOOD[u.mood]?u.mood:'casual')+(u.gender==='F'?'F':'M')].push(u);});
+  const seen=new Set();
+  LCATS.forEach(c=>{const sec=$('cat-'+c.key),tb=sec.querySelector('tbody');
+    const list=groups[c.key].sort((a,b)=>((a.onlineSince||0)-(b.onlineSince||0))||(a.socketId<b.socketId?-1:1));
+    list.forEach(u=>{let r=liveRows.get(u.socketId);if(!r){if(liveHover)return;r=makeLiveRow();liveRows.set(u.socketId,r);}
+      seen.add(u.socketId);updateLiveRow(r,u);});
+    if(!liveHover){list.forEach((u,i)=>{const r=liveRows.get(u.socketId);if(r&&tb.children[i]!==r.tr)tb.insertBefore(r.tr,tb.children[i]||null);});}
+    });
+  if(!liveHover)for(const [sid,r] of [...liveRows]){if(!seen.has(sid)){r.tr.remove();liveRows.delete(sid);}}
+  LCATS.forEach(c=>{const sec=$('cat-'+c.key),n=sec.querySelector('tbody').children.length;sec.classList.toggle('none',!n);const ct=sec.querySelector('.count');if(ct.textContent!==String(n))ct.textContent=String(n);});
 }catch(e){$('live').textContent='Failed: wrong token or server error.';clearInterval(pollTimer);}}
 $('loadLive').onclick=()=>{showOnly('live');startPolling('live',renderLive,3000);};
 
@@ -137,8 +159,9 @@ $('loadImages').onclick=async()=>{showOnly('images');try{const d=await api('/api
   const view=document.createElement('button');view.className='primary small';view.textContent='View sender';view.onclick=()=>img.click();box.append(img,meta,view,del,ban);$('images').appendChild(box);}
 }catch(e){$('images').textContent='Failed: wrong token or server error.';}};
 
+let chatsHover=false;
 async function renderChats(){try{const d=await api('/api/admin/chats');clockOffset=d.now-Date.now();
- const sig=JSON.stringify(d.chats);if($('updated'))$('updated').dataset.at=Date.now();if(sig===lastSig.chats)return;lastSig.chats=sig;$('chats').innerHTML='';liveBar($('chats'));
+ const sig=JSON.stringify(d.chats);if($('updated'))$('updated').dataset.at=Date.now();if(sig===lastSig.chats||chatsHover)return;lastSig.chats=sig;const keepY=window.scrollY;$('chats').innerHTML='';liveBar($('chats'));
  const head=document.createElement('h3');head.textContent='Live chats: '+d.chats.length;$('chats').appendChild(head);
  // One box per mood, each holding that mood's live chats.
  const groups={};d.chats.forEach(c=>{const m=MOOD[c.a.mood]?c.a.mood:'casual';(groups[m]=groups[m]||[]).push(c);});
@@ -152,7 +175,7 @@ async function renderChats(){try{const d=await api('/api/admin/chats');clockOffs
    [['Ban A',c.a.socketId],['Ban B',c.b.socketId]].forEach(([label,sid])=>{const ban=el('button','ghost danger',label);ban.onclick=()=>banLive(sid,ban,label.slice(4));box.appendChild(ban);});
    sec.appendChild(box);});
   board.appendChild(sec);});
- $('chats').appendChild(board);
+ $('chats').appendChild(board);board.onmouseenter=()=>{chatsHover=true;};board.onmouseleave=()=>{chatsHover=false;};window.scrollTo(0,keepY);
 }catch(e){$('chats').textContent='Failed: wrong token or server error.';clearInterval(pollTimer);}}
 $('loadChats').onclick=()=>{showOnly('chats');startPolling('chats',renderChats,4000);};
 
@@ -191,5 +214,10 @@ async function renderBans(){const box=$('bans');try{const d=await api('/api/admi
 }catch(e){box.textContent='Failed: wrong token or server error.';}}
 $('loadBans').onclick=()=>{showOnly('bans');renderBans();};
 
+async function renderFeedback(){const box=$('feedback');try{const d=await api('/api/admin/feedback');box.innerHTML='';box.appendChild(el('h3',null,'Problems and suggestions: '+d.feedback.length));
+  if(!d.feedback.length)box.appendChild(el('p','fine','Nothing yet.'));
+  d.feedback.forEach(f=>{const it=el('div','fbitem');const h=el('strong',null,(f.kind==='problem'?'🐞 Problem':'💡 Suggestion')+' · '+new Date(f.at).toLocaleString());const p=el('p',null,f.text);const del=el('button','ghost danger','Delete');del.onclick=async()=>{await api('/api/admin/feedback/'+f.id,{method:'DELETE'});it.remove();};it.append(h,p,del);box.appendChild(it);});
+}catch(e){box.textContent='Failed: wrong token or server error.';}}
+$('loadFeedback').onclick=()=>{showOnly('feedback');renderFeedback();};
 // Open the live view straight away when a token is saved.
 if(savedToken)$('loadLive').click();else showOnly('empty');

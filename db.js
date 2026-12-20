@@ -25,7 +25,7 @@ function normalizeIp(ip) {
 // ---------------------------------------------------------------- memory ---
 function createMemoryStore() {
   const reports = [];
-  const bans = []; const images = new Map();
+  const bans = []; const images = new Map(); const feedback = [];
   return {
     mode: 'memory',
     async init() {},
@@ -72,6 +72,9 @@ function createMemoryStore() {
     async deleteBan(id) { const i=bans.findIndex(b=>b.id===id); if(i!==-1)bans.splice(i,1); return i!==-1; },
     async listImages(limit=100) { return [...images.values()].filter(i=>i.expiresAt>Date.now()).slice(-limit).reverse().map(i=>({id:i.id,at:i.at,senderHash:i.senderHash,senderIpHash:i.senderIpHash,gender:i.gender,hall:i.hall,dept:i.dept,batch:i.batch,mood:i.mood})); },
     async deleteImage(id) { return images.delete(id); },
+    async saveFeedback(f) { feedback.unshift(f); if (feedback.length > 500) feedback.pop(); return f; },
+    async listFeedback(limit = 200) { return feedback.slice(0, limit); },
+    async deleteFeedback(id) { const i = feedback.findIndex(f => f.id === id); if (i !== -1) feedback.splice(i, 1); return i !== -1; },
     async close() {}
   };
 }
@@ -114,6 +117,10 @@ ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_hall TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_dept TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_batch TEXT;
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sender_mood TEXT;
+CREATE TABLE IF NOT EXISTS feedback (
+  id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  kind TEXT NOT NULL DEFAULT 'suggestion', text TEXT NOT NULL
+);
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS reporter_profile JSONB;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS reported_profile JSONB;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS reported_ip TEXT;
@@ -232,6 +239,12 @@ function createPostgresStore(pool) {
       return rows.map(r=>({id:r.id,at:r.created_at,senderHash:r.sender_hash,senderIpHash:r.sender_ip_hash,gender:r.sender_gender,hall:r.sender_hall,dept:r.sender_dept,batch:r.sender_batch,mood:r.sender_mood}));
     },
     async deleteImage(id) { const r=await pool.query('DELETE FROM images WHERE id=$1',[id]); return r.rowCount>0; },
+    async saveFeedback(f) { await pool.query('INSERT INTO feedback (id, kind, text) VALUES ($1,$2,$3)', [f.id, f.kind, f.text]); return f; },
+    async listFeedback(limit = 200) {
+      const { rows } = await pool.query('SELECT id, created_at, kind, text FROM feedback ORDER BY created_at DESC LIMIT $1', [limit]);
+      return rows.map(r => ({ id: r.id, at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at, kind: r.kind, text: r.text }));
+    },
+    async deleteFeedback(id) { const r = await pool.query('DELETE FROM feedback WHERE id=$1', [id]); return r.rowCount > 0; },
     async close() { await pool.end(); }
   };
 }

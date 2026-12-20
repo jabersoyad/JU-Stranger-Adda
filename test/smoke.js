@@ -11,7 +11,7 @@ function once(socket, event, timeout = 4000) {
 }
 (async () => {
   try {
-    await wait(900);
+    await wait(2500);
     const health = await (await fetch(URL + '/health')).json();
     if (!health.ok) throw new Error('health failed');
     const home = await (await fetch(URL + '/')).text();

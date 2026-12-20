@@ -39,6 +39,21 @@ app.get('/api/image/:id', async (req, res) => {
   } catch (e) { res.status(500).end(); }
 });
 app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount }));
+// Problems and suggestions from the homepage. Text only, no identity stored; 3 per 10 minutes per IP.
+const feedbackHits = new Map();
+app.post('/api/feedback', async (req, res) => {
+  try {
+    const text = String((req.body && req.body.text) || '').trim().slice(0, 1000);
+    const kind = ['problem', 'suggestion'].includes(req.body && req.body.kind) ? req.body.kind : 'suggestion';
+    if (text.length < 3) return res.status(400).json({ error: 'Write a few words first.' });
+    const key = ipHashOf(req.get('x-forwarded-for') || req.socket.remoteAddress), now = Date.now();
+    const hits = (feedbackHits.get(key) || []).filter(t => now - t < 600000);
+    if (hits.length >= 3) return res.status(429).json({ error: 'Too many messages. Try again in a few minutes.' });
+    hits.push(now); feedbackHits.set(key, hits);
+    await store.saveFeedback({ id: crypto.randomUUID(), at: new Date().toISOString(), kind, text });
+    res.json({ ok: true });
+  } catch (e) { console.error('feedback failed:', e.message); res.status(500).json({ error: 'Server error' }); }
+});
 
 // ---------- live state (in memory; chats are never written to disk) ----------
 // Only REPORTS and BANS persist (Postgres via DATABASE_URL, see db.js).
@@ -288,6 +303,47 @@ io.on('connection', socket => {
     tryMatch(socket);
   });
 
+  // ---------- premium: see who is online and pick someone to chat with ----------
+  const isPremiumToken = t => !!ADMIN_TOKEN && String(t || '') === ADMIN_TOKEN;
+  socket.on('premium_list', (payload, cb) => {
+    const reply = typeof cb === 'function' ? cb : () => {};
+    if (!isPremiumToken(payload && payload.token)) return reply({ error: 'Premium only' });
+    const users = [];
+    for (const [sid, p] of profiles) {
+      if (sid === socket.id) continue;
+      const s = io.sockets.sockets.get(sid);
+      if (!s || p.clientId === profiles.get(socket.id)?.clientId) continue;
+      const state = partners.has(sid) ? 'chatting' : (queue.includes(s) ? 'waiting' : '');
+      if (!state) continue;
+      users.push({ id: sid, state, mood: p.mood || 'casual', gender: p.gender || '', hall: p.hall || '', dept: p.dept || '', batch: p.batch || '', interests: p.interests || [] });
+    }
+    users.sort((a, b) => (a.state === b.state ? 0 : a.state === 'waiting' ? -1 : 1));
+    reply({ users });
+  });
+  socket.on('premium_connect', (payload, cb) => {
+    const reply = typeof cb === 'function' ? cb : () => {};
+    const profile = cleanProfile(payload && payload.profile);
+    if (!profile.premium || !isPremiumToken(payload && payload.profile && payload.profile.premiumToken)) return reply({ error: 'Premium only' });
+    if (!profile.gender || !profile.hall || !profile.dept || !profile.batch) return reply({ error: 'Fill your gender, hall, department and batch first.' });
+    profile.ip = socketIp(socket);
+    if (isBannedCached(clientHashOf(profile.clientId), ipHashOf(profile.ip))) { socket.emit('banned'); return reply({ error: 'Banned' }); }
+    const target = io.sockets.sockets.get(String((payload && payload.targetId) || ''));
+    const tp = target && profiles.get(target.id);
+    if (!target || target.id === socket.id || !tp || !queue.includes(target) || partners.has(target.id) || tp.clientId === profile.clientId
+        || blockedPairs.has(pairKey(profile.clientId, tp.clientId))) {
+      return reply({ error: 'That person is not available any more.' });
+    }
+    endChat(socket);
+    profile.mood = tp.mood || 'casual';
+    profile.joinedAt = Date.now();
+    if (!sessionSince.has(profile.clientId)) sessionSince.set(profile.clientId, Date.now());
+    profiles.set(socket.id, profile);
+    queue.splice(queue.indexOf(target), 1);
+    startChat(socket, target, false);
+    emitQueue();
+    reply({ ok: true });
+  });
+
   socket.on('message', raw => {
     const partnerId = partners.get(socket.id);
     if (!partnerId) return;
@@ -452,6 +508,8 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
   console.error('admin api failed:', e.message);
   res.status(500).json({ error: 'Server error' });
 });
+app.get('/api/admin/feedback', requireAdmin, wrap(async (req, res) => { res.json({ feedback: await store.listFeedback() }); }));
+app.delete('/api/admin/feedback/:id', requireAdmin, wrap(async (req, res) => { res.json({ ok: await store.deleteFeedback(req.params.id) }); }));
 app.get('/api/admin/live', requireAdmin, wrap(async (req, res) => {
   const waitingIds = new Set(queue.map(q => q.id));
   const away = new Set([...disconnected.values()].map(d => d.socketId));

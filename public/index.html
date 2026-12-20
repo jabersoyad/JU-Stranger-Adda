@@ -15,18 +15,19 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0b0f1a">
+<meta name="theme-color" content="#1b1713">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="/logo.png?v=2">
-<link rel="stylesheet" href="/styles.css?v=39">
+<link rel="stylesheet" href="/styles.css?v=43">
+<script src="/theme.js?v=1"></script>
 </head>
 <body>
 <main class="wrap">
   <header class="top">
     <a href="/" class="logo" id="homeLogo" aria-label="JU Alap home"><img src="/brand.webp?v=1" alt="JU Alap logo" width="48" height="48"><span>JU Alap</span></a>
-    <div class="online"><span class="dot"></span><span id="onlineCount">–</span> online</div>
+    <div class="topright"><div class="online"><span class="dot"></span><span id="onlineCount">–</span> online</div><button type="button" id="themeBtn" class="themebtn" aria-label="Switch theme">☀</button></div>
   </header>
   <section id="landing" class="card">
     <h1>Chat with a stranger from JU.</h1>
@@ -72,6 +73,7 @@
     <label>Partner gender<select id="prefGender"><option value="">Any</option><option value="F">Female</option><option value="M">Male</option></select></label>
     <label>Partner department<select id="prefDeptName"><option value="">Any</option></select></label>
     <label>Partner batch<input id="prefBatchNum" inputmode="numeric" maxlength="2" placeholder="Any"></label>
+    <button type="button" id="peopleBtn" class="ghost wide">👥 See who is online and pick one</button>
     <p class="fine">Premium gives priority matching and shows partner gender, hall, department and batch.</p></details>
     <label>Secret room code (optional)<input id="roomCode" maxlength="32" autocomplete="off" placeholder="Same code = private chat"></label>
     <label class="check"><input type="checkbox" id="prefDept"> Prefer the same department</label>
@@ -90,6 +92,17 @@
         <li>In an emergency, call <strong>999</strong>. For mental health support, contact Kaan Pete Roi.</li>
         <li>If you report someone, only that chat snapshot is kept for moderation. Normal chats are not saved.</li>
       </ul>
+    </details>
+    <details class="rules" id="fbBox">
+      <summary>💡 Problems and suggestions</summary>
+      <label>Type
+        <select id="fbKind"><option value="problem">Problem I faced</option><option value="suggestion">Suggestion</option></select>
+      </label>
+      <label>Your message
+        <textarea id="fbText" maxlength="1000" rows="4" placeholder="Tell us what went wrong or what to improve. Anonymous."></textarea>
+      </label>
+      <button type="button" id="fbSend" class="primary small">Send</button>
+      <p class="fine" id="fbNote">Only the admin reads this. Do not write personal details.</p>
     </details>
     <p class="sub">Mir Soyad Jaber k bot e cha khauate paren ☕</p>
   </section>
@@ -126,6 +139,11 @@
   </section>
   <footer>JU Alap is a student-made project, not an official Jahangirnagar University service. Be kind.</footer>
 </main>
+<dialog id="peopleDialog" class="peopledlg">
+  <div class="phead"><h3>👥 Online now</h3><button type="button" id="peopleClose" class="ghost">Close</button></div>
+  <p class="fine" id="peopleNote">Tap someone who is waiting to start chatting with them.</p>
+  <div id="peopleList" class="plist"></div>
+</dialog>
 <dialog id="reportDialog">
   <form method="dialog">
     <h3>Report this stranger</h3>
@@ -144,6 +162,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=52"></script>
+<script src="/app.js?v=54"></script>
 </body>
 </html>

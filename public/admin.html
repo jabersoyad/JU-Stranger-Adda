@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JU Alap — Admin</title><link rel="stylesheet" href="/styles.css?v=39"></head>
+<title>JU Alap — Admin</title><link rel="stylesheet" href="/styles.css?v=43"><meta name="theme-color" content="#1b1713"><script src="/theme.js?v=1"></script></head>
 <body class="admin-body"><main class="wrap admin">
-<header class="top"><a href="/" class="logo" aria-label="JU Alap home"><img src="/brand.webp?v=1" alt="JU Alap logo" width="48" height="48"><span>Admin <em class="logo-sub">control room</em></span></a></header>
+<header class="top"><a href="/" class="logo" aria-label="JU Alap home"><img src="/brand.webp?v=1" alt="JU Alap logo" width="48" height="48"><span>Admin <em class="logo-sub">control room</em></span></a><button type="button" id="themeBtn" class="themebtn" aria-label="Switch theme">☀</button></header>
 
 <section class="card admin-key">
   <div class="keyrow">
@@ -18,13 +18,14 @@
   <button id="load" class="tab" data-view="out"><span>🚩</span> Reports</button>
   <button id="loadImages" class="tab" data-view="images"><span>🖼️</span> Images</button>
   <button id="loadBans" class="tab" data-view="bans"><span>🔨</span> Ban list</button>
+  <button id="loadFeedback" class="tab" data-view="feedback"><span>💡</span> Feedback</button>
 </nav>
 
 <section class="card panel">
   <div id="empty" class="hello"><div class="hello-emoji">👋</div><h3>Welcome back</h3><p class="fine">Pick a section above to start.</p></div>
-  <div id="live"></div><div id="images"></div><div id="chats"></div><div id="bans"></div><div id="out"></div>
+  <div id="live"></div><div id="images"></div><div id="chats"></div><div id="bans"></div><div id="feedback"></div><div id="out"></div>
 </section>
 </main>
 <div id="toasts" aria-live="polite"></div>
-<script src="/admin.js?v=33"></script>
+<script src="/admin.js?v=34"></script>
 </body></html>

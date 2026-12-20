@@ -435,3 +435,70 @@ msgsEl.addEventListener('contextmenu', e => {
   e.preventDefault();
   if (lastPtr === 'mouse') { if (gest) endGesture(false); openPicker(d); }
 });
+
+// ---- Premium: live list of people online, tap one to chat with them ----
+(function () {
+  const dlg = $('peopleDialog'), list = $('peopleList'), note = $('peopleNote');
+  let timer = null;
+  const MOOD_ICON = { casual: '☕', date: '💙', deep: '🌙', spicy: '🔥' };
+  function render(users) {
+    list.innerHTML = '';
+    if (!users.length) { list.innerHTML = '<p class="fine">Nobody else is online right now.</p>'; return; }
+    users.forEach(u => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pitem g-' + (u.gender || 'x') + (u.state === 'chatting' ? ' busy' : '');
+      b.disabled = u.state !== 'waiting';
+      const top = document.createElement('span'); top.className = 'ptop';
+      top.textContent = (u.gender === 'M' ? '♂ Male' : u.gender === 'F' ? '♀ Female' : 'Unknown') + '  ' + (MOOD_ICON[u.mood] || '') + ' ' + (MOODS[u.mood] ? MOODS[u.mood].title : u.mood);
+      const sub = document.createElement('span'); sub.className = 'psub';
+      sub.textContent = [u.hall, u.dept, u.batch ? 'Batch ' + u.batch : ''].filter(Boolean).join(' · ');
+      const st = document.createElement('span'); st.className = 'pstate ' + u.state;
+      st.textContent = u.state === 'waiting' ? 'Waiting · tap to chat' : 'In a chat';
+      b.append(top, sub, st);
+      b.addEventListener('click', () => connect(u));
+      list.appendChild(b);
+    });
+  }
+  function refresh() {
+    socket.emit('premium_list', { token: $('premiumToken').value }, res => {
+      if (!res || res.error) { note.textContent = (res && res.error) || 'Could not load the list.'; list.innerHTML = ''; return; }
+      note.textContent = 'Tap someone who is waiting to start chatting with them.';
+      render(res.users);
+    });
+  }
+  function connect(u) {
+    $('messages').innerHTML = '';
+    socket.emit('premium_connect', { targetId: u.id, profile: profile() }, res => {
+      if (res && res.ok) { joined = true; saveState(); close(); return; }
+      note.textContent = (res && res.error) || 'Could not connect.'; refresh();
+    });
+  }
+  function close() { clearInterval(timer); timer = null; if (dlg.open) dlg.close(); }
+  $('peopleBtn').addEventListener('click', () => {
+    if (!$('premiumToken').value) { alert('Enter your premium token first.'); return; }
+    dlg.showModal(); refresh(); timer = setInterval(refresh, 3000);
+  });
+  $('peopleClose').addEventListener('click', close);
+  dlg.addEventListener('close', () => { clearInterval(timer); timer = null; });
+})();
+
+// Keep the chat the size of what the phone really shows (address bar, keyboard).
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const fit = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); if (!$('chat').classList.contains('hidden')) { window.scrollTo(0, 0); const m = $('messages'); m.scrollTop = m.scrollHeight; } };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+})();
+
+// ---- Problems and suggestions box ----
+$('fbSend').addEventListener('click', async () => {
+  const note = $('fbNote'), text = $('fbText').value.trim();
+  if (text.length < 3) { note.textContent = 'Write a few words first.'; return; }
+  $('fbSend').disabled = true;
+  try {
+    const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: $('fbKind').value, text }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { $('fbText').value = ''; note.textContent = 'Thank you. The admin will read it.'; }
+    else note.textContent = j.error || 'Could not send. Try again.';
+  } catch (e) { note.textContent = 'Could not send. Check your connection.'; }
+  $('fbSend').disabled = false;
+});
