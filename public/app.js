@@ -35,7 +35,9 @@ function setMood(mood) {
   $('msgInput').placeholder = MOODS[selectedMood].placeholder;
   saveProfile(); updateStart();
 }
-document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
+document.querySelectorAll('.mood').forEach(b => b.addEventListener('click', () => { setMood(b.dataset.mood); $('spicyGender').classList.toggle('hidden', selectedMood !== 'spicy'); }));
+$('spicyMale').onclick = () => { $('gender').value = 'M'; $('spicyMale').style.outline = '4px solid #fff'; $('spicyFemale').style.outline = ''; updateStart(); saveProfile(); };
+$('spicyFemale').onclick = () => { $('gender').value = 'F'; $('spicyFemale').style.outline = '4px solid #fff'; $('spicyMale').style.outline = ''; updateStart(); saveProfile(); };
 document.body.className = 'mood-casual';
 DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; $('dept').appendChild(o); const o2=o.cloneNode(true); $('prefDeptName').appendChild(o2); });
 try{const sp=JSON.parse(localStorage.getItem('jusa_profile')||'null');if(sp){if(sp.gender)$('gender').value=sp.gender;if(sp.hall)$('hall').value=sp.hall;if(sp.dept)$('dept').value=sp.dept;if(sp.batch)$('batch').value=sp.batch;(sp.interests||[]).forEach(n=>{if(INTERESTS.includes(n)&&selectedInterests.size<5)selectedInterests.add(n);});document.querySelectorAll('#interests .chip').forEach(c=>c.classList.toggle('selected',selectedInterests.has(c.textContent)));if(sp.mood&&MOODS[sp.mood])setMood(sp.mood);}}catch(e){}

@@ -43,6 +43,14 @@
         <button type="button" class="mood" data-mood="deep">🌙 Deep Talk</button>
         <button type="button" class="mood spicy" data-mood="spicy">🔥 Spicy Talk 18+</button>
       </div>
+      <div id="spicyGender" class="hidden" style="background:#450a0a;border:2px solid #ef4444;border-radius:16px;padding:16px;margin:12px 0;text-align:center">
+        <strong style="color:#fff;font-size:20px">🔥 Spicy Talk 18+</strong>
+        <p class="fine" style="color:#fecaca">Select your gender. Your partner will see it.</p>
+        <div style="display:flex;gap:12px;justify-content:center">
+          <button type="button" id="spicyMale" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:14px;padding:18px;font-size:20px;font-weight:800">♂ Male</button>
+          <button type="button" id="spicyFemale" style="flex:1;background:#db2777;color:#fff;border:0;border-radius:14px;padding:18px;font-size:20px;font-weight:800">♀ Female</button>
+        </div>
+      </div>
       <p class="fine">You will only match with someone in the same mood. 🔥 Spicy Talk is 18+ flirty talk only, no explicit or NSFW content. Your gender will be shown to your partner in Spicy Talk.</p>
     </div>
     <div class="field"><span class="fieldlabel">Interests (optional, up to 5)</span>
@@ -128,6 +136,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=48"></script>
+<script src="/app.js?v=49"></script>
 </body>
 </html>
