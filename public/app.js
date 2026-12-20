@@ -185,7 +185,7 @@ socket.on('matched', ({ partner, resumed, reunited, history }) => {
   const bits = [MOODS[selectedMood].label];
   if ((partner.interests || []).length) bits.push(partner.interests.join(', '));
   // Gender shows as the colored badge for everyone; premium also sees hall, department and batch here.
-  if (partner.hall || partner.dept || partner.batch) { const id=[partner.hall, partner.dept, partner.batch?'Batch '+partner.batch:''].filter(Boolean); bits.push((selectedMood==='spicy'?'🔥 ':'⭐ ')+id.join(' · ')); }
+  if (partner.hall || partner.dept || partner.batch) { const id=[partner.hall, partner.dept, partner.batch?'Batch '+partner.batch:''].filter(Boolean); bits.push((selectedMood==='spicy'?'🔥 ':selectedMood==='date'?'💙 ':'⭐ ')+id.join(' · ')); }
   showChat(MOODS[selectedMood].title + ' connected', bits.join(' • '));
   setPartnerGender(partner.gender);
   if (resumed && history) {
