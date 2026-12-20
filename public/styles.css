@@ -506,3 +506,43 @@ body.mood-spicy .card{border-color:#7f1d1d}
 .chat.partner-M .msg.them{border-left:3px solid #5b8cff}
 .chat.partner-F .msg.them{border-left:3px solid #f0739f}
 @media(max-width:560px){.gpick{gap:10px}.gcard{padding:24px 8px 20px}.gicon{width:62px;height:62px;font-size:34px}}
+
+/* ---------- admin: watch a user + mood boxes ---------- */
+.mb-spicy{background:rgba(239,68,68,.16);color:#fca5a5}
+.chatbox.mood-spicy{border-left:3px solid #ef4444}
+.clickrow{cursor:pointer}
+.livetable .clickrow:hover{background:rgba(91,140,255,.07)}
+.livetable td.acts{display:flex;gap:6px}
+.pchip{font:inherit;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid var(--border-strong);background:rgba(255,255,255,.05);color:var(--text-2);transition:all var(--t);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip:hover{transform:translateY(-1px);color:#fff}
+.pchip.g-M{border-color:rgba(91,140,255,.5);background:rgba(91,140,255,.14);color:#a9c1ff}
+.pchip.g-F{border-color:rgba(240,115,159,.5);background:rgba(240,115,159,.14);color:#f9b3cb}
+.avatar.g-M{background:rgba(91,140,255,.16);border-color:rgba(91,140,255,.45)}
+.avatar.g-F{background:rgba(240,115,159,.16);border-color:rgba(240,115,159,.45)}
+.pair{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+
+.moodboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}
+.moodbox,.moodbox .chatbox{min-width:0}
+.moodbox{--m:#5b8cff;border-radius:18px;padding:12px;border:1px solid color-mix(in srgb,var(--m) 35%,transparent);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--m) 12%,transparent),rgba(255,255,255,.01) 120px);animation:rise .4s var(--ease) both}
+.moodbox.mood-date{--m:#f0739f}.moodbox.mood-deep{--m:#9b87f5}.moodbox.mood-spicy{--m:#ef4444}
+.moodhead{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px;font-size:16px}
+.moodhead .count{background:color-mix(in srgb,var(--m) 22%,transparent);color:#fff}
+.moodbox .empty{text-align:center;padding:18px 0;margin:0}
+.moodbox .chatbox{margin:8px 0 0;background:rgba(0,0,0,.18)}
+.moodbox .transcript{max-height:320px}
+
+.watchwrap{position:fixed;inset:0;z-index:120;background:rgba(5,8,15,.55);backdrop-filter:blur(4px);animation:fade .2s ease both}
+.watchwrap.out{opacity:0;transition:opacity .25s}
+.watchpane{position:absolute;top:0;right:0;bottom:0;width:min(520px,100%);display:flex;flex-direction:column;background:var(--surface-solid);border-left:1px solid var(--border-strong);box-shadow:-30px 0 60px -20px rgba(0,0,0,.8);animation:slidein .32s var(--ease) both}
+.watchwrap.out .watchpane{transform:translateX(30px);transition:transform .25s}
+@keyframes slidein{from{transform:translateX(100%)}to{transform:none}}
+.watchhead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--border)}
+.watchwho{flex:1;min-width:0;display:flex;flex-direction:column}
+.watchwho .fine{margin:0}
+.watchbody{flex:1;overflow-y:auto;padding:14px 16px}
+.watchbody .transcript{max-height:none;background:rgba(0,0,0,.25)}
+.watchinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.watchinfo .fine{margin:0}
+.watchfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+@media(max-width:560px){.moodboard{grid-template-columns:1fr}}

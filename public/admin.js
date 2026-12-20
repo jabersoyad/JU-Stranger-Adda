@@ -59,7 +59,39 @@ function liveBar(container){const bar=el('div','livebar');const dot=el('span','l
 function startPolling(view,fn,ms){['live','chats'].forEach(v=>{if(v!==view)$(v).innerHTML='';});currentView=view;clearInterval(pollTimer);lastSig[view]=null;fn();
   pollTimer=setInterval(()=>{if(currentView!==view||document.hidden)return;if($('autoRefresh')&&!$('autoRefresh').checked)return;fn();},ms);}
 const STATE={waiting:['⏳','Waiting'],chatting:['💬','Chatting'],online:['•','Idle'],reconnecting:['⚡','Reconnecting']};
-const MOOD={casual:'☕ Casual',date:'💙 Date',deep:'🌙 Deep'};
+const MOOD={casual:'☕ Casual',date:'💙 Date',deep:'🌙 Deep',spicy:'🔥 Spicy 18+'};
+const MOOD_ORDER=['spicy','date','deep','casual'];
+const who=p=>[genderName(p.gender),p.hall,p.dept,p.batch?'Batch '+p.batch:''].filter(x=>x&&x!=='?').join(' · ');
+async function banLive(sid,btn,label){if(!await ask('Ban '+(label||'this user')+'?','They are kicked from the chat and blocked.','Ban'))return false;
+  await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:sid,reason:'admin ban'})});
+  if(btn){btn.textContent='Banned';btn.disabled=true;}toast('User banned 🔨','bad');return true;}
+
+// ---------- watch one user: side panel with their live chat ----------
+let watchTimer=null,watchSig=null;
+function closeWatch(){clearInterval(watchTimer);watchTimer=null;const d=$('watch');if(d){d.classList.add('out');setTimeout(()=>d.remove(),250);}document.removeEventListener('keydown',watchKey);}
+const watchKey=e=>{if(e.key==='Escape')closeWatch();};
+function watchUser(sid,u){closeWatch();watchSig=null;
+  const ov=el('div','watchwrap');ov.id='watch';ov.onclick=e=>{if(e.target===ov)closeWatch();};
+  const pane=el('aside','watchpane');const head=el('div','watchhead');
+  const av=el('div','avatar g-'+(u.gender||'x'),u.gender==='F'?'👩':u.gender==='M'?'👨':'👤');
+  const tt=el('div','watchwho');tt.append(el('strong',null,who(u)||'Unknown user'),el('span','fine',(MOOD[u.mood]||u.mood||'')));
+  const x=el('button','ghost','✕');x.onclick=closeWatch;head.append(av,tt,x);
+  const body=el('div','watchbody');const foot=el('div','watchfoot');
+  pane.append(head,body,foot);ov.appendChild(pane);document.body.appendChild(ov);document.addEventListener('keydown',watchKey);
+  const banMe=el('button','primary small dangerbtn','🔨 Ban this user');banMe.onclick=async()=>{if(await banLive(sid,banMe,'this user'))setTimeout(closeWatch,600);};
+  const tick=async()=>{if(document.hidden)return;let d;try{d=await api('/api/admin/chats');}catch(e){body.textContent='Failed to load.';return;}
+    const c=d.chats.find(c=>c.a.socketId===sid||c.b.socketId===sid);
+    const sig=c?JSON.stringify(c):'none';if(sig===watchSig)return;watchSig=sig;
+    const stick=body.scrollHeight-body.scrollTop-body.clientHeight<60;body.innerHTML='';foot.innerHTML='';foot.appendChild(banMe);
+    if(!c){const h=el('div','hello');h.append(el('div','hello-emoji','💤'),el('h3',null,'Not in a chat right now'),el('p','fine','Waiting or idle. This updates live when they match.'));body.appendChild(h);return;}
+    const me=c.a.socketId===sid?'A':'B',other=me==='A'?c.b:c.a;
+    const info=el('div','watchinfo');const dur=el('span','fine');dur.append('💬 Chatting for ',timer(c.since),' · '+c.messages.length+' msgs');
+    const pw=el('span','pchip g-'+(other.gender||'x'),'With: '+(who(other)||'stranger'));pw.title='Watch the partner';pw.onclick=()=>watchUser(other.socketId,other);
+    info.append(dur,pw);body.appendChild(info);
+    body.appendChild(chatView(c.messages,me,{[me]:'This user',[me==='A'?'B':'A']:'Partner'}));
+    const banP=el('button','ghost danger','Ban partner');banP.onclick=()=>banLive(other.socketId,banP,'the partner');foot.prepend(banP);
+    if(stick||!body.dataset.seen){body.scrollTop=body.scrollHeight;body.dataset.seen=1;}};
+  tick();watchTimer=setInterval(tick,2000);}
 async function renderLive(){try{const d=await api('/api/admin/live');clockOffset=d.now-Date.now();
   const sig=JSON.stringify(d.live)+d.online;if($('updated'))$('updated').dataset.at=Date.now();if(sig===lastSig.live)return;lastSig.live=sig;
   const box=$('live');box.innerHTML='';liveBar(box);
@@ -78,9 +110,9 @@ async function renderLive(){try{const d=await api('/api/admin/live');clockOffset
     const tds=[genderName(u.gender),u.hall||'?',u.dept||'?',u.batch||'?',u.partnerId?String(u.messages):'–'];
     tr.append(st,on,ins,md,...tds.map(t=>el('td',null,t)));
     if(u.interests&&u.interests.length)tr.title='Interests: '+u.interests.join(', ');
-    const act=el('td');const ban=el('button','ghost danger','Ban');
-    ban.onclick=async()=>{if(!await ask('Ban this device?','They are kicked now and blocked from coming back.','Ban'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:u.socketId,reason:'false information / admin ban'})});ban.textContent='Banned';ban.disabled=true;toast('User banned 🔨','bad');};
-    act.appendChild(ban);tr.appendChild(act);tb.appendChild(tr);});
+    const act=el('td','acts');const view=el('button','ghost','👁 Watch');const ban=el('button','ghost danger','Ban');
+    ban.onclick=e=>{e.stopPropagation();banLive(u.socketId,ban);};
+    act.append(view,ban);tr.appendChild(act);tr.classList.add('clickrow');tr.onclick=()=>watchUser(u.socketId,u);tb.appendChild(tr);});
   tbl.appendChild(tb);wrap.appendChild(tbl);box.appendChild(wrap);
 }catch(e){$('live').textContent='Failed: wrong token or server error.';clearInterval(pollTimer);}}
 $('loadLive').onclick=()=>{showOnly('live');startPolling('live',renderLive,3000);};
@@ -108,16 +140,19 @@ $('loadImages').onclick=async()=>{showOnly('images');try{const d=await api('/api
 async function renderChats(){try{const d=await api('/api/admin/chats');clockOffset=d.now-Date.now();
  const sig=JSON.stringify(d.chats);if($('updated'))$('updated').dataset.at=Date.now();if(sig===lastSig.chats)return;lastSig.chats=sig;$('chats').innerHTML='';liveBar($('chats'));
  const head=document.createElement('h3');head.textContent='Live chats: '+d.chats.length;$('chats').appendChild(head);
- d.chats.forEach(c=>{const box=document.createElement('div');box.className='chatbox';const dur=el('div','fine');dur.append('Chatting for ',timer(c.since),' · '+c.messages.length+(c.messages.length===1?' message':' messages'));box.appendChild(dur);
-  const title=document.createElement('strong');
-  title.textContent='A: '+genderName(c.a.gender)+' · '+c.a.hall+' · '+c.a.dept+' · Batch '+c.a.batch+'  |  B: '+genderName(c.b.gender)+' · '+c.b.hall+' · '+c.b.dept+' · Batch '+c.b.batch;
-  box.appendChild(title);
-  box.classList.add('mood-'+(c.a.mood||'casual'));box.appendChild(chatView(c.messages,'A',{A:'A',B:'B'}));
-  [['Ban A',c.a.socketId],['Ban B',c.b.socketId]].forEach(([label,sid])=>{
-    const ban=document.createElement('button');ban.className='ghost danger';ban.textContent=label;
-    ban.onclick=async()=>{if(!await ask('Ban this user?','They are kicked from the chat and blocked.','Ban'))return;await api('/api/admin/ban-live',{method:'POST',body:JSON.stringify({socketId:sid,reason:'wrong information / admin ban'})});ban.textContent='Banned';ban.disabled=true;toast('User banned 🔨','bad');};
-    box.appendChild(ban);});
-  $('chats').appendChild(box);});
+ // One box per mood, each holding that mood's live chats.
+ const groups={};d.chats.forEach(c=>{const m=MOOD[c.a.mood]?c.a.mood:'casual';(groups[m]=groups[m]||[]).push(c);});
+ const board=el('div','moodboard');
+ MOOD_ORDER.forEach(m=>{const list=groups[m]||[];const sec=el('section','moodbox mood-'+m);
+  const sh=el('div','moodhead');sh.append(el('strong',null,MOOD[m]),el('span','count',String(list.length)));sec.appendChild(sh);
+  if(!list.length)sec.appendChild(el('p','fine empty','No chats right now.'));
+  list.forEach(c=>{const box=el('div','chatbox mood-'+m);const dur=el('div','fine');dur.append('⏱ ',timer(c.since),' · '+c.messages.length+(c.messages.length===1?' message':' messages'));box.appendChild(dur);
+   const pair=el('div','pair');[['A',c.a],['B',c.b]].forEach(([k,p],i)=>{const chip=el('button','pchip g-'+(p.gender||'x'),k+': '+who(p));chip.title='Watch this user';chip.onclick=()=>watchUser(p.socketId,p);pair.appendChild(chip);if(!i)pair.appendChild(el('span','fine','↔'));});
+   box.appendChild(pair);box.appendChild(chatView(c.messages,'A',{A:'A',B:'B'}));
+   [['Ban A',c.a.socketId],['Ban B',c.b.socketId]].forEach(([label,sid])=>{const ban=el('button','ghost danger',label);ban.onclick=()=>banLive(sid,ban,label.slice(4));box.appendChild(ban);});
+   sec.appendChild(box);});
+  board.appendChild(sec);});
+ $('chats').appendChild(board);
 }catch(e){$('chats').textContent='Failed: wrong token or server error.';clearInterval(pollTimer);}}
 $('loadChats').onclick=()=>{showOnly('chats');startPolling('chats',renderChats,4000);};
 
