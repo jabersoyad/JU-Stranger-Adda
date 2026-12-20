@@ -167,7 +167,6 @@ socket.on('image_sent', ({url}) => addImage(url,'me'));
 $('imgBtn').onclick=()=>{ if(!matched){addMsg('Connect with a stranger first.','system');return;}
  const old=document.getElementById('imgMenu'); if(old){old.remove();return;}
  const menu=document.createElement('div');menu.id='imgMenu';
- menu.style.cssText='position:absolute;bottom:76px;left:14px;background:#0b1f14;border:1px solid #24513a;border-radius:14px;padding:8px;z-index:20;display:flex;flex-direction:column;gap:6px';
  const gal=document.createElement('button');gal.type='button';gal.className='ghost';gal.textContent='🖼️ Choose from gallery';
  gal.onclick=()=>{menu.remove();$('imgFile').click();};
  const cam=document.createElement('button');cam.type='button';cam.className='ghost';cam.textContent='📸 Take photo';
@@ -254,4 +253,11 @@ $('installBtn').addEventListener('click', async () => {
   await installPrompt.userChoice;
   installPrompt = null;
   $('installBtn').classList.add('hidden');
+});
+
+// Header logo acts as the homepage button: in a chat it goes back to the start screen without reloading.
+$('homeLogo').addEventListener('click', (e) => {
+  e.preventDefault();
+  if (!$('chat').classList.contains('hidden')) goBack();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
