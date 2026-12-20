@@ -116,8 +116,8 @@ function compatible(a, b) {
 
 function publicProfile(socket) {
   const p = profiles.get(socket.id) || {};
-  // Gender is shown to every chat partner; hall, department and batch stay admin-only (premium excepted).
-  return { mood: p.mood || 'casual', interests: p.interests || [], gender: p.gender || '' };
+  // Gender is shown to the partner only in Spicy Talk; hall, department and batch stay admin-only (premium excepted).
+  return { mood: p.mood || 'casual', interests: p.interests || [], ...(p.mood === 'spicy' ? { gender: p.gender || '' } : {}) };
 }
 // What `viewer` may see of `other`: premium (admin) sees full identity, everyone else public only.
 function partnerProfileFor(viewer, other) {

@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="/logo.png?v=2">
-<link rel="stylesheet" href="/styles.css?v=36">
+<link rel="stylesheet" href="/styles.css?v=39">
 </head>
 <body>
 <main class="wrap">
@@ -43,13 +43,19 @@
         <button type="button" class="mood" data-mood="deep">🌙 Deep Talk</button>
         <button type="button" class="mood spicy" data-mood="spicy">🔥 Spicy Talk 18+</button>
       </div>
-      <p class="fine">You will only match with someone in the same mood. 🔥 Spicy Talk is 18+ flirty talk only, no explicit or NSFW content. Your gender is shown to your partner in every mood.</p>
+      <p class="fine">You will only match with someone in the same mood. 🔥 Spicy Talk is 18+ flirty talk only, no explicit or NSFW content. Gender is shown to your partner only in Spicy Talk.</p>
     </div>
     <div class="field"><span class="fieldlabel">Interests (optional, up to 5)</span>
       <div class="chips" id="interests"></div>
     </div>
     <div class="field"><span class="fieldlabel">Verification information (must fill)</span>
-      <p class="fine">The stranger can see your gender. They cannot see your hall, department or batch. Only the admin can see these for moderation and verification. If anything is wrong, your device will be banned.</p>
+      <p class="fine">The stranger cannot see your hall, department or batch, and sees your gender only in 🔥 Spicy Talk. Only the admin can see these for moderation and verification. If anything is wrong, your device will be banned.</p>
+    </div>
+    <div class="field"><span class="fieldlabel">Your gender (must select)</span>
+      <div class="gmini" id="genderPick">
+        <button type="button" class="gmbtn g-M" data-g="M">♂ Male</button>
+        <button type="button" class="gmbtn g-F" data-g="F">♀ Female</button>
+      </div>
     </div>
     <select id="gender" class="hidden" aria-hidden="true" tabindex="-1"><option value="">Select gender</option><option value="M">Male</option><option value="F">Female</option></select>
     <label>Hall
@@ -89,12 +95,14 @@
   </section>
   <section id="genderPage" class="card genderpage hidden">
     <button type="button" id="genderBack" class="ghost">← Back</button>
-    <h1>Who are you?</h1>
-    <p class="sub">Pick your gender. Your stranger will see it, and you will see theirs.</p>
+    <span class="spicytag">🔥 Spicy Talk 18+</span>
+    <h1>Confirm your gender</h1>
+    <p class="sub">Pick it once more. In Spicy Talk your partner sees it, and you see theirs.</p>
     <div class="gpick">
       <button type="button" class="gcard g-M" data-g="M"><span class="gicon">♂</span><span class="gname">Male</span><span class="gtag">ছেলে</span></button>
       <button type="button" class="gcard g-F" data-g="F"><span class="gicon">♀</span><span class="gname">Female</span><span class="gtag">মেয়ে</span></button>
     </div>
+    <p id="gMismatch" class="gwarn hidden"></p>
     <p class="fine">Choose honestly. A wrong gender gets your device banned.</p>
   </section>
   <section id="chat" class="card chat hidden">
@@ -136,6 +144,6 @@
   </form>
 </dialog>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/app.js?v=51"></script>
+<script src="/app.js?v=52"></script>
 </body>
 </html>

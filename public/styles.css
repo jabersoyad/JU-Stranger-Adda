@@ -546,3 +546,17 @@ body.mood-spicy .card{border-color:#7f1d1d}
 .watchinfo .fine{margin:0}
 .watchfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
 @media(max-width:560px){.moodboard{grid-template-columns:1fr}}
+
+/* homepage gender picker + spicy confirm */
+.gmini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gmbtn{font:inherit;font-weight:700;font-size:15.5px;padding:13px 10px;border-radius:14px;cursor:pointer;color:var(--text-2);
+  --g:#5b8cff;--gs:rgba(91,140,255,.14);background:linear-gradient(180deg,var(--gs),transparent);border:1.5px solid color-mix(in srgb,var(--g) 40%,transparent);
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .25s,border-color .25s,color .25s,box-shadow .25s}
+.gmbtn.g-F{--g:#f0739f;--gs:rgba(240,115,159,.14)}
+.gmbtn:hover{transform:translateY(-2px);border-color:var(--g);color:#fff}
+.gmbtn:active{transform:scale(.97)}
+.gmbtn.picked{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 0 0 3px var(--gs),0 10px 24px -12px var(--g)}
+.spicytag{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;color:#fecaca;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5)}
+.gwarn{margin:4px 0 0;padding:10px 14px;border-radius:12px;font-size:14px;color:#fecaca;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);animation:pop .25s var(--ease) both}
+.gcard.shake{animation:shake .4s ease}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

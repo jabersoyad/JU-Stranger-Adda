@@ -21,9 +21,10 @@ const MOODS = {
 };
 function updateStart() {
   const filled = $('hall').value.trim() && $('dept').value && /^\d{2}$/.test($('batch').value.trim());
-  const ready = !!selectedMood && filled && $('agree').checked;
+  const hasGender = !!$('gender').value;
+  const ready = !!selectedMood && hasGender && filled && $('agree').checked;
   $('startBtn').disabled = !ready;
-  $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!filled ? 'Fill verification information' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →'));
+  $('startBtn').textContent = !selectedMood ? 'Select a mood first' : (!hasGender ? 'Select your gender' : (!filled ? 'Fill verification information' : (!$('agree').checked ? 'Tick the box above' : 'Start chatting →')));
 }
 function saveProfile(){try{localStorage.setItem('jusa_profile',JSON.stringify({gender:$('gender').value,hall:$('hall').value,dept:$('dept').value,batch:$('batch').value,mood:selectedMood,interests:[...selectedInterests]}));}catch(e){}}
 ['gender','hall','dept','batch'].forEach(id => $(id).addEventListener('input', () => { saveProfile(); updateStart(); }));
@@ -86,15 +87,27 @@ function profile() {
   return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim(), roomCode: $('roomCode').value.trim() };
 }
 
-// Start -> gender page -> chat.
+// Gender is required on the homepage for every mood.
+function paintGender() { document.querySelectorAll('.gmbtn').forEach(b => b.classList.toggle('picked', b.dataset.g === $('gender').value)); }
+document.querySelectorAll('.gmbtn').forEach(b => b.addEventListener('click', () => { $('gender').value = b.dataset.g; paintGender(); saveProfile(); updateStart(); }));
+paintGender(); updateStart();
+// Start -> chat. Spicy Talk asks for gender a second time on its own page, and it must match.
 $('startBtn').addEventListener('click', () => {
-  if (!selectedMood) return;
-  document.querySelectorAll('.gcard').forEach(c => c.classList.toggle('picked', c.dataset.g === $('gender').value));
+  if (!selectedMood || !$('gender').value) return;
+  if (selectedMood !== 'spicy') { startChat(); return; }
+  document.querySelectorAll('.gcard').forEach(c => c.classList.remove('picked'));
+  $('gMismatch').classList.add('hidden');
   $('landing').classList.add('hidden'); $('genderPage').classList.remove('hidden'); window.scrollTo(0, 0);
 });
 $('genderBack').addEventListener('click', () => { $('genderPage').classList.add('hidden'); $('landing').classList.remove('hidden'); });
 document.querySelectorAll('.gcard').forEach(c => c.addEventListener('click', () => {
-  $('gender').value = c.dataset.g; saveProfile();
+  if (c.dataset.g !== $('gender').value) {
+    const w = $('gMismatch');
+    w.textContent = 'This does not match your homepage choice (' + ($('gender').value === 'M' ? 'Male' : 'Female') + '). Pick the same gender, or go Back to change it.';
+    w.classList.remove('hidden'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+    return;
+  }
+  $('gMismatch').classList.add('hidden');
   document.querySelectorAll('.gcard').forEach(x => x.classList.toggle('picked', x === c));
   setTimeout(startChat, 260);
 }));
