@@ -47,6 +47,8 @@ updateStart();
 
 let clientId = localStorage.getItem('jusa_client_id');
 if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem('jusa_client_id', clientId); }
+let tabId = sessionStorage.getItem('jusa_tab_id');
+if (!tabId) { tabId = crypto.randomUUID(); sessionStorage.setItem('jusa_tab_id', tabId); }
 
 const socket = io({ reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 500, reconnectionDelayMax: 5000, timeout: 20000 });
 setInterval(() => { if (socket.connected) socket.emit('heartbeat'); }, 20000);
@@ -84,7 +86,7 @@ function setPartnerGender(g) {
   $('chat').classList.toggle('partner-M', g === 'M'); $('chat').classList.toggle('partner-F', g === 'F');
 }
 function profile() {
-  return { clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim(), roomCode: $('roomCode').value.trim() };
+  return { clientId: $('premiumToken').value ? tabId : clientId, dept: $('dept').value, batch: $('batch').value.trim(), prefDept: $('prefDept').checked, prefBatch: $('prefBatch').checked, mood: selectedMood, interests: [...selectedInterests], gender: $('gender').value, hall: $('hall').value.trim(), premiumToken: $('premiumToken').value, prefGender: $('prefGender').value, prefDeptName: $('prefDeptName').value, prefBatchNum: $('prefBatchNum').value.trim(), roomCode: $('roomCode').value.trim() };
 }
 
 // Gender is required on the homepage for every mood.
