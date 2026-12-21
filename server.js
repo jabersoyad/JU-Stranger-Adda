@@ -329,16 +329,25 @@ io.on('connection', socket => {
     if (isBannedCached(clientHashOf(profile.clientId), ipHashOf(profile.ip))) { socket.emit('banned'); return reply({ error: 'Banned' }); }
     const target = io.sockets.sockets.get(String((payload && payload.targetId) || ''));
     const tp = target && profiles.get(target.id);
-    if (!target || target.id === socket.id || !tp || !queue.includes(target) || partners.has(target.id) || tp.clientId === profile.clientId
+    if (!target || target.id === socket.id || !tp || tp.clientId === profile.clientId || disconnected.has(tp.clientId)
+        || !(queue.includes(target) || partners.has(target.id))
         || blockedPairs.has(pairKey(profile.clientId, tp.clientId))) {
       return reply({ error: 'That person is not available any more.' });
     }
     endChat(socket);
+    // Premium takes over: if the person is chatting, their current chat ends (old partner sees "stranger left")
+    // and neither side is reunited with the old chat.
+    if (partners.has(target.id)) {
+      const oldPartner = partners.get(target.id);
+      reunions.delete(tp.clientId);
+      const op = profiles.get(oldPartner); if (op) reunions.delete(op.clientId);
+      endChat(target);
+    }
     profile.mood = tp.mood || 'casual';
     profile.joinedAt = Date.now();
     if (!sessionSince.has(profile.clientId)) sessionSince.set(profile.clientId, Date.now());
     profiles.set(socket.id, profile);
-    queue.splice(queue.indexOf(target), 1);
+    const ti = queue.indexOf(target); if (ti !== -1) queue.splice(ti, 1);
     startChat(socket, target, false);
     emitQueue();
     reply({ ok: true });

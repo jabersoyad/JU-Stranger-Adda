@@ -447,22 +447,22 @@ msgsEl.addEventListener('contextmenu', e => {
     users.forEach(u => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pitem g-' + (u.gender || 'x') + (u.state === 'chatting' ? ' busy' : '');
-      b.disabled = u.state !== 'waiting';
+      b.disabled = false;
       const top = document.createElement('span'); top.className = 'ptop';
       top.textContent = (u.gender === 'M' ? '♂ Male' : u.gender === 'F' ? '♀ Female' : 'Unknown') + '  ' + (MOOD_ICON[u.mood] || '') + ' ' + (MOODS[u.mood] ? MOODS[u.mood].title : u.mood);
       const sub = document.createElement('span'); sub.className = 'psub';
       sub.textContent = [u.hall, u.dept, u.batch ? 'Batch ' + u.batch : ''].filter(Boolean).join(' · ');
       const st = document.createElement('span'); st.className = 'pstate ' + u.state;
-      st.textContent = u.state === 'waiting' ? 'Waiting · tap to chat' : 'In a chat';
+      st.textContent = u.state === 'waiting' ? 'Waiting · tap to chat' : 'In a chat · tap to take over';
       b.append(top, sub, st);
-      b.addEventListener('click', () => connect(u));
+      b.addEventListener('click', () => { if (u.state === 'chatting' && !confirm('They are in a chat. End it and connect them to you?')) return; connect(u); });
       list.appendChild(b);
     });
   }
   function refresh() {
     socket.emit('premium_list', { token: $('premiumToken').value }, res => {
       if (!res || res.error) { note.textContent = (res && res.error) || 'Could not load the list.'; list.innerHTML = ''; return; }
-      note.textContent = 'Tap someone who is waiting to start chatting with them.';
+      note.textContent = 'Tap anyone to chat with them. If they are in a chat, it ends and they join you.';
       render(res.users);
     });
   }
